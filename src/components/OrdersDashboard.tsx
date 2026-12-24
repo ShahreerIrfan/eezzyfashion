@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { AppShell, NavUser } from "@/components/AppShell";
+import { CreateSheetDrawer, CreatedSheetResult } from "@/components/CreateSheetDrawer";
 import {
   OrderFormModal,
   OrderRecord,
@@ -61,8 +62,6 @@ export function OrdersDashboard({ user, initialSheets }: OrdersDashboardProps) {
   const [orderModalOpen, setOrderModalOpen] = useState(false);
   const [editingOrder, setEditingOrder] = useState<OrderRecord | null>(null);
   const [addSheetOpen, setAddSheetOpen] = useState(false);
-  const [newSheetName, setNewSheetName] = useState("");
-  const [newSheetDesc, setNewSheetDesc] = useState("");
   const [confirmDeleteOrder, setConfirmDeleteOrder] = useState<OrderRecord | null>(null);
   const [addProductOpen, setAddProductOpen] = useState(false);
   const [prodName, setProdName] = useState("");
@@ -171,22 +170,19 @@ export function OrdersDashboard({ user, initialSheets }: OrdersDashboardProps) {
     }
   }
 
-  async function handleCreateSheet(e: React.FormEvent) {
-    e.preventDefault();
-    const res = await fetch("/api/sheets", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name: newSheetName, description: newSheetDesc }),
-    });
-    if (res.ok) {
-      const data = await res.json();
-      setSheets((prev) => [...prev, data.sheet]);
-      setActiveSheetId(data.sheet.id);
-      setNewSheetName("");
-      setNewSheetDesc("");
-      setAddSheetOpen(false);
-      showToast(`Sheet "${data.sheet.name}" created`);
-    }
+  function handleSheetCreated(sheet: CreatedSheetResult) {
+    setSheets((prev) => [
+      ...prev,
+      {
+        id: sheet.id,
+        name: sheet.name,
+        slug: sheet.slug,
+        description: sheet.description,
+      },
+    ]);
+    setActiveSheetId(sheet.id);
+    setPage(1);
+    showToast(`Sheet "${sheet.name}" created`);
   }
 
   async function handleCreateProduct(e: React.FormEvent) {
@@ -576,57 +572,12 @@ export function OrdersDashboard({ user, initialSheets }: OrdersDashboardProps) {
         />
       )}
 
-      {/* Add Sheet Modal */}
-      {addSheetOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-xl">
-            <div className="mb-4 flex items-center justify-between">
-              <h3 className="text-base font-semibold text-[#142C25]">Create New Sheet</h3>
-              <button onClick={() => setAddSheetOpen(false)}>
-                <X className="h-4 w-4 text-[#64748B]" />
-              </button>
-            </div>
-            <form onSubmit={handleCreateSheet} className="space-y-4">
-              <div>
-                <label className="mb-1 block text-xs font-medium">Sheet Name *</label>
-                <input
-                  type="text"
-                  required
-                  value={newSheetName}
-                  onChange={(e) => setNewSheetName(e.target.value)}
-                  placeholder="e.g. Panjabi Orders"
-                  className="w-full rounded-lg border border-[#E5E9E7] px-3 py-2 text-sm"
-                />
-              </div>
-              <div>
-                <label className="mb-1 block text-xs font-medium">Description</label>
-                <input
-                  type="text"
-                  value={newSheetDesc}
-                  onChange={(e) => setNewSheetDesc(e.target.value)}
-                  placeholder="Optional description"
-                  className="w-full rounded-lg border border-[#E5E9E7] px-3 py-2 text-sm"
-                />
-              </div>
-              <div className="flex justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => setAddSheetOpen(false)}
-                  className="rounded-lg border border-[#E5E9E7] px-3 py-1.5 text-sm"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="rounded-lg bg-[#1F6B50] px-4 py-1.5 text-sm font-medium text-white"
-                >
-                  Create Sheet
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+      {/* Shared Create Sheet Drawer */}
+      <CreateSheetDrawer
+        open={addSheetOpen}
+        onClose={() => setAddSheetOpen(false)}
+        onCreated={handleSheetCreated}
+      />
 
       {/* Quick Add Product Modal */}
       {addProductOpen && (

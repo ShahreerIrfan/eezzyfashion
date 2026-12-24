@@ -15,15 +15,12 @@ import {
   Sparkles,
 } from "lucide-react";
 import { AppShell, NavUser } from "@/components/AppShell";
+import { CreateSheetDrawer, CreatedSheetResult } from "@/components/CreateSheetDrawer";
 import {
-  Badge,
   Button,
   EmptyState,
-  FieldLabel,
   Input,
-  Modal,
   StatCard,
-  Textarea,
   Toast,
   cn,
   getAccentByIndex,
@@ -58,10 +55,6 @@ export function DashboardHome({
   const [sheets, setSheets] = useState<DashboardSheetCard[]>(initialSheets);
   const [query, setQuery] = useState("");
   const [addOpen, setAddOpen] = useState(false);
-  const [name, setName] = useState("");
-  const [description, setDescription] = useState("");
-  const [creating, setCreating] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const [toast, setToast] = useState<{ message: string; tone: "success" | "error" } | null>(null);
 
   const totalOrders = useMemo(
@@ -92,41 +85,19 @@ export function DashboardHome({
     setTimeout(() => setToast(null), 3200);
   }
 
-  async function handleCreateSheet(e: React.FormEvent) {
-    e.preventDefault();
-    setError(null);
-    setCreating(true);
-    try {
-      const res = await fetch("/api/sheets", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, description }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        setError(data.error || "Failed to create sheet");
-        return;
-      }
-      setSheets((prev) => [
-        ...prev,
-        {
-          id: data.sheet.id,
-          name: data.sheet.name,
-          slug: data.sheet.slug,
-          description: data.sheet.description,
-          orderCount: 0,
-        },
-      ]);
-      setName("");
-      setDescription("");
-      setAddOpen(false);
-      notify(`Sheet "${data.sheet.name}" created`, "success");
-      router.refresh();
-    } catch {
-      setError("Network error. Please try again.");
-    } finally {
-      setCreating(false);
-    }
+  function handleSheetCreated(sheet: CreatedSheetResult) {
+    setSheets((prev) => [
+      ...prev,
+      {
+        id: sheet.id,
+        name: sheet.name,
+        slug: sheet.slug,
+        description: sheet.description,
+        orderCount: 0,
+      },
+    ]);
+    notify(`Sheet "${sheet.name}" created`, "success");
+    router.refresh();
   }
 
   return (
@@ -141,10 +112,7 @@ export function DashboardHome({
             size="sm"
             aria-label="New Sheet"
             leftIcon={<Plus className="h-4 w-4" />}
-            onClick={() => {
-              setError(null);
-              setAddOpen(true);
-            }}
+            onClick={() => setAddOpen(true)}
             className="px-2.5 sm:px-3"
           >
             <span className="hidden sm:inline">New Sheet</span>
@@ -196,10 +164,7 @@ export function DashboardHome({
                   <Button
                     variant="inverse"
                     size="lg"
-                    onClick={() => {
-                      setError(null);
-                      setAddOpen(true);
-                    }}
+                    onClick={() => setAddOpen(true)}
                     leftIcon={<Plus className="h-4 w-4 text-brand" />}
                   >
                     Create New Sheet
@@ -294,10 +259,7 @@ export function DashboardHome({
                 user.role === "ADMIN" ? (
                   <Button
                     leftIcon={<Plus className="h-4 w-4" />}
-                    onClick={() => {
-                      setError(null);
-                      setAddOpen(true);
-                    }}
+                    onClick={() => setAddOpen(true)}
                   >
                     Create First Sheet
                   </Button>
@@ -402,74 +364,12 @@ export function DashboardHome({
         </section>
       </div>
 
-      {/* Create New Sheet Modal */}
-      <Modal
+      {/* Shared Create New Sheet Drawer */}
+      <CreateSheetDrawer
         open={addOpen}
         onClose={() => setAddOpen(false)}
-        title="Create New Sheet"
-        description="Every new sheet automatically includes all default order fields."
-        icon={<Layers className="h-4.5 w-4.5" />}
-        footer={
-          <>
-            <Button variant="outline" size="sm" onClick={() => setAddOpen(false)}>
-              Cancel
-            </Button>
-            <Button
-              type="submit"
-              form="create-sheet-form"
-              size="sm"
-              loading={creating}
-              leftIcon={<Plus className="h-4 w-4" />}
-            >
-              Create Sheet
-            </Button>
-          </>
-        }
-      >
-        <form id="create-sheet-form" onSubmit={handleCreateSheet} className="space-y-4">
-          {error && (
-            <div className="rounded-xl border border-danger-border bg-danger-soft px-3.5 py-2.5 text-xs font-medium text-danger-ink">
-              {error}
-            </div>
-          )}
-
-          <div>
-            <FieldLabel htmlFor="sheet-name" required>
-              Sheet Name
-            </FieldLabel>
-            <Input
-              id="sheet-name"
-              required
-              autoFocus
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="e.g. Panjabi Orders"
-            />
-          </div>
-
-          <div>
-            <FieldLabel htmlFor="sheet-desc">Description</FieldLabel>
-            <Textarea
-              id="sheet-desc"
-              rows={3}
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              placeholder="Optional description of what orders this sheet tracks"
-            />
-          </div>
-
-          <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-line-soft bg-surface-tint p-3">
-            <span className="mr-1 text-[11px] font-semibold text-ink-muted">
-              Included:
-            </span>
-            <Badge variant="brand">Order ID</Badge>
-            <Badge variant="emerald">Status</Badge>
-            <Badge variant="sky">Customer</Badge>
-            <Badge variant="indigo">Items</Badge>
-            <Badge variant="amber">BDT Price</Badge>
-          </div>
-        </form>
-      </Modal>
+        onCreated={handleSheetCreated}
+      />
     </AppShell>
   );
 }

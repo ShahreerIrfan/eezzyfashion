@@ -12,6 +12,7 @@ export interface DrawerProps {
   icon?: React.ReactNode;
   badge?: React.ReactNode;
   widthClass?: string;
+  variant?: "clean" | "brand";
   children: React.ReactNode;
   footer?: React.ReactNode;
 }
@@ -23,7 +24,8 @@ export function Drawer({
   description,
   icon,
   badge,
-  widthClass = "max-w-2xl",
+  widthClass = "max-w-lg",
+  variant = "clean",
   children,
   footer,
 }: DrawerProps) {
@@ -38,9 +40,11 @@ export function Drawer({
 
   if (!open) return null;
 
+  const isBrand = variant === "brand";
+
   return (
     <div
-      className="animate-fade-in fixed inset-0 z-50 flex justify-end bg-brand-deep/50 backdrop-blur-[3px]"
+      className="animate-fade-in fixed inset-0 z-50 flex justify-end bg-ink/40"
       role="dialog"
       aria-modal="true"
       aria-label={title}
@@ -48,27 +52,53 @@ export function Drawer({
     >
       <div
         className={cn(
-          "animate-slide-in-right flex h-full w-full flex-col border-l border-line bg-surface shadow-[var(--shadow-modal)]",
+          "animate-slide-in-right flex h-full w-full flex-col border-l border-line bg-surface shadow-[0_0_40px_rgba(16,38,31,0.16)]",
           widthClass
         )}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="bg-hero-gradient flex items-start justify-between gap-3 px-6 py-5 text-white">
-          <div className="flex items-start gap-3">
+        <div
+          className={cn(
+            "flex items-start justify-between gap-4 border-b px-6 py-4",
+            isBrand
+              ? "bg-brand-deep border-brand-mid text-white"
+              : "border-line bg-surface text-ink"
+          )}
+        >
+          <div className="flex min-w-0 items-start gap-3">
             {icon && (
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/15 ring-1 ring-white/25 backdrop-blur-xs">
+              <div
+                className={cn(
+                  "mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg",
+                  isBrand
+                    ? "bg-white/10 text-white"
+                    : "bg-brand-soft text-brand"
+                )}
+              >
                 {icon}
               </div>
             )}
-            <div>
+            <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-lg font-bold tracking-tight text-white">
+                <h2
+                  className={cn(
+                    "text-base font-semibold tracking-tight",
+                    isBrand ? "text-white" : "text-ink"
+                  )}
+                >
                   {title}
                 </h2>
                 {badge}
               </div>
               {description && (
-                <p className="mt-0.5 text-xs text-white/75">{description}</p>
+                <p
+                  className={cn(
+                    "mt-0.5 text-xs",
+                    isBrand ? "text-white/75" : "text-ink-muted"
+                  )}
+                >
+                  {description}
+                </p>
               )}
             </div>
           </div>
@@ -76,18 +106,21 @@ export function Drawer({
             type="button"
             onClick={onClose}
             aria-label="Close drawer"
-            className="cursor-pointer rounded-lg p-1.5 text-white/80 transition hover:bg-white/15 hover:text-white"
+            className={cn(
+              "cursor-pointer rounded-md p-1.5 transition",
+              isBrand
+                ? "text-white/80 hover:bg-white/15 hover:text-white"
+                : "text-ink-subtle hover:bg-surface-sunken hover:text-ink"
+            )}
           >
-            <X className="h-5 w-5" />
+            <X className="h-4.5 w-4.5" />
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto bg-canvas/55 px-6 py-5">
-          {children}
-        </div>
+        <div className="flex-1 overflow-y-auto px-6 py-5">{children}</div>
 
         {footer && (
-          <div className="border-t border-line bg-surface px-6 py-4 shadow-[0_-6px_20px_-8px_rgba(15,46,36,0.12)]">
+          <div className="sticky bottom-0 border-t border-line bg-surface-tint px-6 py-3.5">
             {footer}
           </div>
         )}
