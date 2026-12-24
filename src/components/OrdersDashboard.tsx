@@ -14,7 +14,10 @@ import {
   ChevronRight,
   FileSpreadsheet,
   X,
+  ArrowLeft,
+  PackagePlus,
 } from "lucide-react";
+import Link from "next/link";
 import { AppShell, NavUser } from "@/components/AppShell";
 import {
   OrderFormModal,
@@ -61,6 +64,11 @@ export function OrdersDashboard({ user, initialSheets }: OrdersDashboardProps) {
   const [newSheetName, setNewSheetName] = useState("");
   const [newSheetDesc, setNewSheetDesc] = useState("");
   const [confirmDeleteOrder, setConfirmDeleteOrder] = useState<OrderRecord | null>(null);
+  const [addProductOpen, setAddProductOpen] = useState(false);
+  const [prodName, setProdName] = useState("");
+  const [prodSku, setProdSku] = useState("");
+  const [prodPrice, setProdPrice] = useState("");
+  const [prodSaving, setProdSaving] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
 
   const activeSheet = sheets.find((s) => s.id === activeSheetId) || null;
@@ -181,6 +189,36 @@ export function OrdersDashboard({ user, initialSheets }: OrdersDashboardProps) {
     }
   }
 
+  async function handleCreateProduct(e: React.FormEvent) {
+    e.preventDefault();
+    setProdSaving(true);
+    try {
+      const res = await fetch("/api/products", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: prodName,
+          sku: prodSku,
+          defaultPrice: Number(prodPrice) || 0,
+          isActive: true,
+        }),
+      });
+      if (res.ok) {
+        setProdName("");
+        setProdSku("");
+        setProdPrice("");
+        setAddProductOpen(false);
+        showToast("Product added to catalogue");
+        fetchProducts();
+      } else {
+        const data = await res.json().catch(() => ({}));
+        showToast(data.error || "Failed to add product");
+      }
+    } finally {
+      setProdSaving(false);
+    }
+  }
+
   return (
     <AppShell
       user={user}
@@ -233,6 +271,30 @@ export function OrdersDashboard({ user, initialSheets }: OrdersDashboardProps) {
         </div>
       ) : (
         <div className="space-y-4">
+          {/* Sheet Header Banner */}
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#E5E9E7] bg-white px-5 py-3.5 shadow-xs">
+            <div className="flex items-center gap-3">
+              <Link
+                href="/"
+                className="flex items-center gap-1 rounded-lg border border-[#E5E9E7] px-2.5 py-1.5 text-xs font-medium text-[#64748B] transition hover:bg-[#F5F7F6] hover:text-[#142C25]"
+              >
+                <ArrowLeft className="h-3.5 w-3.5" />
+                All Sheets
+              </Link>
+              <div>
+                <h2 className="text-base font-semibold text-[#142C25]">{activeSheet.name}</h2>
+                {activeSheet.description && (
+                  <p className="text-xs text-[#64748B]">{activeSheet.description}</p>
+                )}
+              </div>
+            </div>
+            <div className="flex items-center gap-2 text-xs">
+              <span className="rounded-full bg-[#F5F7F6] px-3 py-1 font-medium text-[#142C25]">
+                Total: {total}
+              </span>
+            </div>
+          </div>
+
           {/* Toolbar */}
           <div className="flex flex-col gap-3 rounded-xl border border-[#E5E9E7] bg-white p-4 lg:flex-row lg:items-center lg:justify-between">
             <div className="flex flex-wrap items-center gap-2">
@@ -308,6 +370,15 @@ export function OrdersDashboard({ user, initialSheets }: OrdersDashboardProps) {
             </div>
 
             <div className="flex items-center gap-2">
+              {user.role === "ADMIN" && (
+                <button
+                  onClick={() => setAddProductOpen(true)}
+                  className="flex items-center gap-1.5 rounded-lg border border-[#E5E9E7] bg-white px-3 py-1.5 text-xs font-medium text-[#142C25] transition hover:bg-[#F5F7F6]"
+                >
+                  <PackagePlus className="h-3.5 w-3.5 text-[#1F6B50]" />
+                  Add Product
+                </button>
+              )}
               {user.role === "ADMIN" && (
                 <a
                   href={`/api/sheets/${activeSheetId}/export?format=xlsx&status=${statusFilter}&search=${encodeURIComponent(
@@ -550,6 +621,77 @@ export function OrdersDashboard({ user, initialSheets }: OrdersDashboardProps) {
                   className="rounded-lg bg-[#1F6B50] px-4 py-1.5 text-sm font-medium text-white"
                 >
                   Create Sheet
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Quick Add Product Modal */}
+      {addProductOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-xl">
+            <div className="mb-4 flex items-center justify-between">
+              <h3 className="text-base font-semibold text-[#142C25]">
+                Add Product for {activeSheet?.name}
+              </h3>
+              <button onClick={() => setAddProductOpen(false)}>
+                <X className="h-4 w-4 text-[#64748B]" />
+              </button>
+            </div>
+            <form onSubmit={handleCreateProduct} className="space-y-3">
+              <div>
+                <label className="mb-1 block text-xs font-medium">Product Name *</label>
+                <input
+                  type="text"
+                  required
+                  value={prodName}
+                  onChange={(e) => setProdName(e.target.value)}
+                  placeholder="e.g. Jamdani Sharee"
+                  className="w-full rounded-lg border border-[#E5E9E7] px-3 py-2 text-sm outline-none focus:border-[#1F6B50]"
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="mb-1 block text-xs font-medium">SKU / Code *</label>
+                  <input
+                    type="text"
+                    required
+                    value={prodSku}
+                    onChange={(e) => setProdSku(e.target.value)}
+                    placeholder="e.g. HD-2014"
+                    className="w-full rounded-lg border border-[#E5E9E7] px-3 py-2 text-sm outline-none focus:border-[#1F6B50]"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-medium">Default Price (৳) *</label>
+                  <input
+                    type="number"
+                    min={0}
+                    step="0.01"
+                    required
+                    value={prodPrice}
+                    onChange={(e) => setProdPrice(e.target.value)}
+                    placeholder="1500"
+                    className="w-full rounded-lg border border-[#E5E9E7] px-3 py-2 text-sm outline-none focus:border-[#1F6B50]"
+                  />
+                </div>
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setAddProductOpen(false)}
+                  className="rounded-lg border border-[#E5E9E7] px-3 py-1.5 text-sm"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={prodSaving}
+                  className="rounded-lg bg-[#1F6B50] px-4 py-1.5 text-sm font-medium text-white disabled:opacity-60"
+                >
+                  {prodSaving ? "Saving..." : "Add Product"}
                 </button>
               </div>
             </form>
