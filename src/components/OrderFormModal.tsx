@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { X, Plus, Minus, Trash2, Loader2, Search } from "lucide-react";
+import { X, Plus, Minus, Trash2, Loader2 } from "lucide-react";
+import { Select } from "@/components/ui";
 import { calculateOrderTotals, formatBDT } from "@/lib/calculations";
 
 export interface ProductOption {
@@ -90,7 +91,7 @@ export function OrderFormModal({
   const [deliveryCharge, setDeliveryCharge] = useState(0);
   const [items, setItems] = useState<DraftItem[]>([]);
   const [customValues, setCustomValues] = useState<Record<string, unknown>>({});
-  const [productSearch, setProductSearch] = useState("");
+  const [selectedProductId, setSelectedProductId] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -143,14 +144,10 @@ export function OrderFormModal({
   }, [open, editingOrder, attributes]);
 
   const activeProducts = useMemo(() => {
-    const q = productSearch.trim().toLowerCase();
     return products.filter(
-      (p) =>
-        p.isActive &&
-        !items.some((i) => i.productId === p.id) &&
-        (!q || p.name.toLowerCase().includes(q) || p.sku.toLowerCase().includes(q))
+      (p) => p.isActive && !items.some((i) => i.productId === p.id)
     );
-  }, [products, items, productSearch]);
+  }, [products, items]);
 
   const totals = useMemo(() => {
     if (items.length === 0) {
@@ -182,7 +179,16 @@ export function OrderFormModal({
         unitPrice: product.defaultPrice,
       },
     ]);
-    setProductSearch("");
+    setSelectedProductId("");
+  }
+
+  function handleSelectProduct(productId: string) {
+    setSelectedProductId(productId);
+    if (!productId) return;
+    const found = activeProducts.find((p) => p.id === productId);
+    if (found) {
+      addProduct(found);
+    }
   }
 
   function updateItem(index: number, patch: Partial<DraftItem>) {
@@ -341,44 +347,31 @@ export function OrderFormModal({
               <span className="text-xs text-[#64748B]">Total Qty: {totals.totalQuantity}</span>
             </div>
 
-            <div className="relative mb-3">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#64748B]" />
-              <input
-                type="text"
-                value={productSearch}
-                onChange={(e) => setProductSearch(e.target.value)}
-                placeholder="Search active products by name or SKU to add..."
-                className="w-full rounded-lg border border-[#E5E9E7] bg-white py-2 pl-9 pr-3 text-sm outline-none focus:border-[#1F6B50]"
-              />
-              {productSearch.trim() && (
-                <div className="absolute z-20 mt-1 max-h-48 w-full overflow-y-auto rounded-lg border border-[#E5E9E7] bg-white shadow-lg">
-                  {activeProducts.length === 0 ? (
-                    <div className="px-3 py-2 text-xs text-[#64748B]">No matching active products</div>
-                  ) : (
-                    activeProducts.slice(0, 12).map((p) => (
-                      <button
-                        key={p.id}
-                        type="button"
-                        onClick={() => addProduct(p)}
-                        className="flex w-full items-center justify-between px-3 py-2 text-left text-sm hover:bg-[#E8F3ED]"
-                      >
-                        <div>
-                          <span className="font-medium text-[#142C25]">{p.name}</span>
-                          <span className="ml-2 text-xs text-[#64748B]">({p.sku})</span>
-                        </div>
-                        <span className="text-xs font-semibold text-[#1F6B50]">
-                          {formatBDT(p.defaultPrice)}
-                        </span>
-                      </button>
-                    ))
-                  )}
-                </div>
-              )}
+            <div className="mb-3">
+              <Select
+                value={selectedProductId}
+                onChange={(e) => handleSelectProduct(e.target.value)}
+                aria-label="Select a product to add"
+                disabled={activeProducts.length === 0}
+              >
+                <option value="">
+                  {activeProducts.length === 0
+                    ? products.some((p) => p.isActive)
+                      ? "All active products are already added"
+                      : "No active products available"
+                    : "Select a product to add..."}
+                </option>
+                {activeProducts.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name} ({p.sku}) — {formatBDT(p.defaultPrice)}
+                  </option>
+                ))}
+              </Select>
             </div>
 
             {items.length === 0 ? (
               <p className="rounded-lg border border-dashed border-[#E5E9E7] bg-white py-4 text-center text-xs text-[#64748B]">
-                Search and select products above to add them to this order.
+                Select a product from the dropdown above to set its quantity and price.
               </p>
             ) : (
               <div className="space-y-2">
