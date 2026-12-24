@@ -1,8 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import { X, Plus, Minus, Trash2, Loader2 } from "lucide-react";
-import { Select } from "@/components/ui";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { X, Plus, Minus, Trash2, Loader2, ChevronDown, Search } from "lucide-react";
 import { calculateOrderTotals, formatBDT } from "@/lib/calculations";
 
 export interface ProductOption {
@@ -91,7 +90,10 @@ export function OrderFormModal({
   const [deliveryCharge, setDeliveryCharge] = useState(0);
   const [items, setItems] = useState<DraftItem[]>([]);
   const [customValues, setCustomValues] = useState<Record<string, unknown>>({});
-  const [selectedProductId, setSelectedProductId] = useState("");
+  const [productDropdownOpen, setProductDropdownOpen] = useState(false);
+  const [productSearch, setProductSearch] = useState("");
+  const productPickerRef = useRef<HTMLDivElement>(null);
+  const productSearchInputRef = useRef<HTMLInputElement>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -143,11 +145,46 @@ export function OrderFormModal({
     }
   }, [open, editingOrder, attributes]);
 
-  const activeProducts = useMemo(() => {
+  useEffect(() => {
+    if (!productDropdownOpen) return;
+    const raf = requestAnimationFrame(() => {
+      productSearchInputRef.current?.focus();
+    });
+    const onPointerDown = (e: MouseEvent) => {
+      if (
+        productPickerRef.current &&
+        !productPickerRef.current.contains(e.target as Node)
+      ) {
+        setProductDropdownOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setProductDropdownOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      cancelAnimationFrame(raf);
+      document.removeEventListener("mousedown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [productDropdownOpen]);
+
+  const availableProducts = useMemo(() => {
     return products.filter(
       (p) => p.isActive && !items.some((i) => i.productId === p.id)
     );
   }, [products, items]);
+
+  const filteredProducts = useMemo(() => {
+    const q = productSearch.trim().toLowerCase();
+    if (!q) return availableProducts;
+    return availableProducts.filter(
+      (p) => p.name.toLowerCase().includes(q) || p.sku.toLowerCase().includes(q)
+    );
+  }, [availableProducts, productSearch]);
 
   const totals = useMemo(() => {
     if (items.length === 0) {
@@ -179,16 +216,8 @@ export function OrderFormModal({
         unitPrice: product.defaultPrice,
       },
     ]);
-    setSelectedProductId("");
-  }
-
-  function handleSelectProduct(productId: string) {
-    setSelectedProductId(productId);
-    if (!productId) return;
-    const found = activeProducts.find((p) => p.id === productId);
-    if (found) {
-      addProduct(found);
-    }
+    setProductSearch("");
+    setProductDropdownOpen(false);
   }
 
   function updateItem(index: number, patch: Partial<DraftItem>) {
@@ -347,26 +376,81 @@ export function OrderFormModal({
               <span className="text-xs text-[#64748B]">Total Qty: {totals.totalQuantity}</span>
             </div>
 
-            <div className="mb-3">
-              <Select
-                value={selectedProductId}
-                onChange={(e) => handleSelectProduct(e.target.value)}
-                aria-label="Select a product to add"
-                disabled={activeProducts.length === 0}
+            <div ref={productPickerRef} className="relative mb-3">
+              <button
+                type="button"
+                disabled={availableProducts.length === 0}
+                onClick={() => setProductDropdownOpen((v) => !v)}
+                aria-haspopup="listbox"
+                aria-expanded={productDropdownOpen}
+                className="flex h-10 w-full cursor-pointer items-center justify-between rounded-xl border border-line-strong bg-surface px-3.5 text-left text-sm font-medium text-ink shadow-[0_1px_2px_rgba(15,46,36,0.03)] transition hover:border-brand/50 focus:border-brand focus:outline-none focus:ring-3 focus:ring-brand/15 disabled:cursor-not-allowed disabled:bg-surface-sunken/60 disabled:text-ink-muted"
               >
-                <option value="">
-                  {activeProducts.length === 0
+                <span className="truncate text-ink-muted">
+                  {availableProducts.length === 0
                     ? products.some((p) => p.isActive)
                       ? "All active products are already added"
                       : "No active products available"
                     : "Select a product to add..."}
-                </option>
-                {activeProducts.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name} ({p.sku}) — {formatBDT(p.defaultPrice)}
-                  </option>
-                ))}
-              </Select>
+                </span>
+                <ChevronDown
+                  className={`h-4 w-4 shrink-0 text-ink-subtle transition-transform ${
+                    productDropdownOpen ? "rotate-180" : ""
+                  }`}
+                />
+              </button>
+
+              {productDropdownOpen && (
+                <div
+                  role="listbox"
+                  className="animate-scale-in absolute z-30 mt-1.5 w-full overflow-hidden rounded-xl border border-line bg-surface shadow-[var(--shadow-elevated)]"
+                >
+                  {/* First option: Search product */}
+                  <div className="border-b border-line-soft bg-surface-tint p-2">
+                    <div className="relative">
+                      <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink-subtle" />
+                      <input
+                        ref={productSearchInputRef}
+                        type="text"
+                        value={productSearch}
+                        onChange={(e) => setProductSearch(e.target.value)}
+                        placeholder="Search product by name or SKU..."
+                        aria-label="Search product"
+                        className="h-9 w-full rounded-lg border border-line bg-surface pl-8 pr-3 text-xs text-ink placeholder:text-ink-subtle focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/15"
+                      />
+                    </div>
+                  </div>
+
+                  {/* All matching active products */}
+                  <div className="max-h-56 divide-y divide-line-soft overflow-y-auto">
+                    {filteredProducts.length === 0 ? (
+                      <div className="px-3.5 py-4 text-center text-xs text-ink-muted">
+                        No products match &ldquo;{productSearch}&rdquo;
+                      </div>
+                    ) : (
+                      filteredProducts.map((p) => (
+                        <button
+                          key={p.id}
+                          type="button"
+                          role="option"
+                          aria-selected={false}
+                          onClick={() => addProduct(p)}
+                          className="flex w-full cursor-pointer items-center justify-between gap-3 px-3.5 py-2.5 text-left text-sm transition hover:bg-brand-soft/60"
+                        >
+                          <div className="min-w-0">
+                            <span className="font-medium text-ink">{p.name}</span>
+                            <span className="ml-2 font-mono text-xs text-ink-subtle">
+                              {p.sku}
+                            </span>
+                          </div>
+                          <span className="shrink-0 text-xs font-semibold tabular-nums text-brand">
+                            {formatBDT(p.defaultPrice)}
+                          </span>
+                        </button>
+                      ))
+                    )}
+                  </div>
+                </div>
+              )}
             </div>
 
             {items.length === 0 ? (
