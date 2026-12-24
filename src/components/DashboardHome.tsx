@@ -7,13 +7,27 @@ import {
   FileSpreadsheet,
   Plus,
   ArrowRight,
-  X,
   Layers,
   Search,
-  CheckCircle2,
   ClipboardList,
+  ShieldCheck,
+  CalendarDays,
+  Sparkles,
 } from "lucide-react";
 import { AppShell, NavUser } from "@/components/AppShell";
+import {
+  Badge,
+  Button,
+  EmptyState,
+  FieldLabel,
+  Input,
+  Modal,
+  StatCard,
+  Textarea,
+  Toast,
+  cn,
+  getAccentByIndex,
+} from "@/components/ui";
 
 export interface DashboardSheetCard {
   id: string;
@@ -21,6 +35,16 @@ export interface DashboardSheetCard {
   slug: string;
   description: string | null;
   orderCount: number;
+}
+
+function getDhakaTodayLabel(): string {
+  return new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Dhaka",
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  }).format(new Date());
 }
 
 export function DashboardHome({
@@ -38,12 +62,18 @@ export function DashboardHome({
   const [description, setDescription] = useState("");
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [toast, setToast] = useState<string | null>(null);
+  const [toast, setToast] = useState<{ message: string; tone: "success" | "error" } | null>(null);
 
   const totalOrders = useMemo(
     () => sheets.reduce((sum, s) => sum + s.orderCount, 0),
     [sheets]
   );
+
+  const greetingName = useMemo(() => {
+    const raw = (user.name || user.email?.split("@")[0] || "there").trim();
+    if (raw.toLowerCase() === "system administrator") return "Admin";
+    return raw.split(/\s+/)[0];
+  }, [user.name, user.email]);
 
   const filteredSheets = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -54,6 +84,13 @@ export function DashboardHome({
         (s.description || "").toLowerCase().includes(q)
     );
   }, [sheets, query]);
+
+  const todayLabel = useMemo(() => getDhakaTodayLabel(), []);
+
+  function notify(message: string, tone: "success" | "error" = "success") {
+    setToast({ message, tone });
+    setTimeout(() => setToast(null), 3200);
+  }
 
   async function handleCreateSheet(e: React.FormEvent) {
     e.preventDefault();
@@ -83,9 +120,10 @@ export function DashboardHome({
       setName("");
       setDescription("");
       setAddOpen(false);
-      setToast(`Sheet "${data.sheet.name}" created`);
-      setTimeout(() => setToast(null), 3000);
+      notify(`Sheet "${data.sheet.name}" created`, "success");
       router.refresh();
+    } catch {
+      setError("Network error. Please try again.");
     } finally {
       setCreating(false);
     }
@@ -95,228 +133,343 @@ export function DashboardHome({
     <AppShell
       user={user}
       title="Dashboard"
-      subtitle="Select an order sheet to view and manage its orders"
+      subtitle="Multi-sheet order workspace"
       headerRight={
         user.role === "ADMIN" ? (
-          <button
+          <Button
+            variant="primary"
+            size="sm"
+            aria-label="New Sheet"
+            leftIcon={<Plus className="h-4 w-4" />}
             onClick={() => {
               setError(null);
               setAddOpen(true);
             }}
-            className="flex items-center gap-1.5 rounded-lg bg-[#1F6B50] px-3.5 py-2 text-sm font-medium text-white shadow-xs transition hover:bg-[#195741]"
+            className="px-2.5 sm:px-3"
           >
-            <Plus className="h-4 w-4" />
             <span className="hidden sm:inline">New Sheet</span>
-          </button>
+          </Button>
         ) : null
       }
     >
-      {toast && (
-        <div className="fixed bottom-5 right-5 z-50 flex items-center gap-2 rounded-xl bg-[#142C25] px-4 py-2.5 text-sm font-medium text-white shadow-lg">
-          <CheckCircle2 className="h-4 w-4 text-[#86EFAC]" />
-          {toast}
-        </div>
-      )}
+      <Toast
+        message={toast?.message ?? null}
+        tone={toast?.tone ?? "success"}
+        onDismiss={() => setToast(null)}
+      />
 
-      <div className="space-y-6">
-        {/* Compact Summary Strip */}
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-          <div className="flex items-center gap-4 rounded-xl border border-[#E5E9E7] bg-white p-4">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#E8F3ED] text-[#1F6B50]">
-              <Layers className="h-5 w-5" />
-            </div>
-            <div>
-              <p className="text-xs font-medium text-[#64748B]">Accessible Sheets</p>
-              <p className="text-xl font-bold tracking-tight text-[#142C25]">
-                {sheets.length}
+      <div className="space-y-7">
+        {/* Welcome Hero Banner */}
+        <section className="bg-hero-gradient relative overflow-hidden rounded-3xl px-6 py-7 text-white shadow-[var(--shadow-elevated)] sm:px-8 sm:py-8">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -right-12 -top-16 h-64 w-64 rounded-full bg-brand-glow/25 blur-3xl"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -bottom-20 left-1/4 h-56 w-56 rounded-full bg-indigo-400/25 blur-3xl"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute bottom-4 right-10 hidden h-28 w-28 rotate-12 rounded-3xl border border-white/10 bg-white/5 sm:block"
+          />
+
+          <div className="relative flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+            <div className="max-w-xl">
+              <div className="mb-3 inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-xs font-medium text-white/95 ring-1 ring-white/20 backdrop-blur-xs">
+                <CalendarDays className="h-3.5 w-3.5 text-brand-glow" />
+                <span>{todayLabel} · Asia/Dhaka</span>
+              </div>
+              <h2 className="text-2xl font-bold tracking-tight text-white sm:text-3xl">
+                Welcome back, {greetingName}
+              </h2>
+              <p className="mt-2 text-sm leading-relaxed text-[#D2EBE0]">
+                {user.role === "ADMIN"
+                  ? "Manage all your EezzyFashion order sheets, add custom fields, and control editor access from one workspace."
+                  : "Open any of your assigned order sheets below to create, update, and confirm customer orders."}
               </p>
             </div>
-          </div>
 
-          <div className="flex items-center gap-4 rounded-xl border border-[#E5E9E7] bg-white p-4">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#E8F3ED] text-[#1F6B50]">
-              <ClipboardList className="h-5 w-5" />
-            </div>
-            <div>
-              <p className="text-xs font-medium text-[#64748B]">Total Orders</p>
-              <p className="text-xl font-bold tracking-tight text-[#142C25]">
-                {totalOrders}
-              </p>
+            <div className="flex flex-wrap items-center gap-3">
+              {user.role === "ADMIN" && (
+                <>
+                  <Button
+                    variant="inverse"
+                    size="lg"
+                    onClick={() => {
+                      setError(null);
+                      setAddOpen(true);
+                    }}
+                    leftIcon={<Plus className="h-4 w-4 text-brand" />}
+                  >
+                    Create New Sheet
+                  </Button>
+                  <Link
+                    href="/admin/sheets"
+                    className="inline-flex h-11 items-center gap-2 rounded-xl border border-white/30 bg-white/15 px-4 text-sm font-semibold text-white backdrop-blur-xs transition hover:bg-white/25"
+                  >
+                    <Sparkles className="h-4 w-4 text-brand-glow" />
+                    Manage Fields
+                  </Link>
+                </>
+              )}
             </div>
           </div>
+        </section>
 
-          <div className="flex items-center justify-between gap-4 rounded-xl border border-[#E5E9E7] bg-white p-4">
-            <div>
-              <p className="text-xs font-medium text-[#64748B]">Signed in as</p>
-              <p className="truncate text-sm font-semibold text-[#142C25]">
-                {user.name || user.email}
-              </p>
-            </div>
-            <span className="rounded-full bg-[#E8F3ED] px-3 py-1 text-xs font-semibold text-[#1F6B50]">
-              {user.role}
-            </span>
-          </div>
-        </div>
+        {/* Vivid Summary Stat Cards (Real Data Only) */}
+        <section className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <StatCard
+            label="Accessible Sheets"
+            value={sheets.length}
+            helper={
+              user.role === "ADMIN"
+                ? "Active sheets"
+                : "Assigned to you"
+            }
+            icon={<Layers className="h-5 w-5" />}
+            tone="brand"
+          />
+          <StatCard
+            label="Total Orders"
+            value={totalOrders.toLocaleString("en-BD")}
+            helper="Across active sheets"
+            icon={<ClipboardList className="h-5 w-5" />}
+            tone="indigo"
+          />
+          <StatCard
+            label="Access Role"
+            value={user.role === "ADMIN" ? "Admin" : "Editor"}
+            helper={
+              user.role === "ADMIN"
+                ? "Full sheet & user control"
+                : "Assigned sheets only"
+            }
+            icon={<ShieldCheck className="h-5 w-5" />}
+            tone={user.role === "ADMIN" ? "violet" : "sky"}
+          />
+        </section>
 
-        {/* Section Header + Search */}
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <h2 className="text-base font-semibold text-[#142C25]">
-              Your Order Sheets
-            </h2>
-            <p className="text-xs text-[#64748B]">
-              Each sheet maintains independent orders and custom fields.
-            </p>
-          </div>
-          {sheets.length > 0 && (
-            <div className="relative w-full sm:w-64">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#64748B]" />
-              <input
-                type="text"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="Filter sheets..."
-                className="w-full rounded-lg border border-[#E5E9E7] bg-white py-2 pl-9 pr-3 text-sm outline-none transition focus:border-[#1F6B50] focus:ring-2 focus:ring-[#E8F3ED]"
-              />
+        {/* Sheets Directory Section */}
+        <section className="space-y-4">
+          <div className="flex flex-col gap-3 rounded-2xl border border-line bg-surface p-4 shadow-[var(--shadow-card)] sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-center gap-3">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand">
+                <FileSpreadsheet className="h-4.5 w-4.5" />
+              </div>
+              <div>
+                <h3 className="text-base font-bold tracking-tight text-ink">
+                  Your Order Sheets
+                </h3>
+                <p className="text-xs text-ink-muted">
+                  Each sheet holds independent orders and custom attributes.
+                </p>
+              </div>
             </div>
-          )}
-        </div>
 
-        {/* Sheet Cards Grid */}
-        {sheets.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-[#cfd6d3] bg-white p-14 text-center">
-            <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-[#F5F7F6] text-[#64748B]">
-              <FileSpreadsheet className="h-6 w-6" />
-            </div>
-            <h3 className="text-base font-semibold text-[#142C25]">
-              No Sheets Available
-            </h3>
-            <p className="mx-auto mt-1 max-w-sm text-sm text-[#64748B]">
-              {user.role === "ADMIN"
-                ? "Create your first sheet to start organizing and tracking orders."
-                : "Ask an administrator to assign you access to a sheet."}
-            </p>
-            {user.role === "ADMIN" && (
-              <button
-                onClick={() => setAddOpen(true)}
-                className="mt-5 inline-flex items-center gap-1.5 rounded-lg bg-[#1F6B50] px-4 py-2 text-sm font-medium text-white hover:bg-[#195741]"
-              >
-                <Plus className="h-4 w-4" />
-                Create First Sheet
-              </button>
+            {sheets.length > 0 && (
+              <div className="w-full sm:w-72">
+                <Input
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder="Search sheets by name..."
+                  aria-label="Search sheets"
+                  leftIcon={<Search className="h-4 w-4" />}
+                />
+              </div>
             )}
           </div>
-        ) : filteredSheets.length === 0 ? (
-          <div className="rounded-xl border border-[#E5E9E7] bg-white p-10 text-center text-sm text-[#64748B]">
-            No sheets match &ldquo;{query}&rdquo;.
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {filteredSheets.map((sheet) => (
-              <Link
-                key={sheet.id}
-                href={`/?sheetId=${sheet.id}`}
-                className="group flex flex-col justify-between rounded-xl border border-[#E5E9E7] bg-white p-5 transition-all hover:border-[#1F6B50] hover:shadow-sm"
-              >
-                <div>
-                  <div className="mb-4 flex items-center justify-between">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#E8F3ED] text-[#1F6B50] transition group-hover:bg-[#1F6B50] group-hover:text-white">
-                      <Layers className="h-4 w-4" />
-                    </div>
-                    <span className="rounded-full border border-[#E5E9E7] bg-[#F5F7F6] px-2.5 py-0.5 text-xs font-medium text-[#142C25]">
-                      {sheet.orderCount} {sheet.orderCount === 1 ? "order" : "orders"}
-                    </span>
-                  </div>
-                  <h3 className="text-base font-semibold text-[#142C25] transition group-hover:text-[#1F6B50]">
-                    {sheet.name}
-                  </h3>
-                  <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-[#64748B]">
-                    {sheet.description || "Manage orders, customer details, and delivery status."}
-                  </p>
-                </div>
 
-                <div className="mt-5 flex items-center justify-between border-t border-[#E5E9E7] pt-3.5 text-xs font-semibold text-[#1F6B50]">
-                  <span>Open Sheet</span>
-                  <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" />
-                </div>
-              </Link>
-            ))}
-          </div>
-        )}
+          {sheets.length === 0 ? (
+            <EmptyState
+              icon={<FileSpreadsheet className="h-7 w-7" />}
+              title="No Order Sheets Yet"
+              description={
+                user.role === "ADMIN"
+                  ? "Create your first sheet (for example, Sharee Orders or Wholesale Orders) to start tracking orders."
+                  : "Ask an administrator to assign you access to at least one order sheet."
+              }
+              tone="brand"
+              action={
+                user.role === "ADMIN" ? (
+                  <Button
+                    leftIcon={<Plus className="h-4 w-4" />}
+                    onClick={() => {
+                      setError(null);
+                      setAddOpen(true);
+                    }}
+                  >
+                    Create First Sheet
+                  </Button>
+                ) : undefined
+              }
+            />
+          ) : filteredSheets.length === 0 ? (
+            <EmptyState
+              icon={<Search className="h-6 w-6" />}
+              title="No matching sheets"
+              description={`No order sheets matched "${query}". Try a different search term.`}
+              tone="indigo"
+              action={
+                <Button variant="outline" size="sm" onClick={() => setQuery("")}>
+                  Clear Search
+                </Button>
+              }
+            />
+          ) : (
+            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              {filteredSheets.map((sheet, idx) => {
+                const accent = getAccentByIndex(idx);
+                return (
+                  <Link
+                    key={sheet.id}
+                    href={`/?sheetId=${sheet.id}`}
+                    className={cn(
+                      "group relative flex flex-col overflow-hidden rounded-2xl border border-line bg-surface shadow-[var(--shadow-card)] transition-all duration-200 hover:-translate-y-1 hover:shadow-[var(--shadow-card-hover)] focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-brand/25",
+                      accent.hoverBorder
+                    )}
+                  >
+                    {/* Coloured Top Accent Stripe */}
+                    <div
+                      aria-hidden="true"
+                      className={cn("h-1.5 w-full bg-gradient-to-r", accent.stripe)}
+                    />
+
+                    {/* Tinted Card Header */}
+                    <div
+                      className={cn(
+                        "flex items-center justify-between gap-3 bg-gradient-to-br px-5 pt-5 pb-3",
+                        accent.headerTint
+                      )}
+                    >
+                      <div
+                        className={cn(
+                          "flex h-11 w-11 shrink-0 items-center justify-center rounded-xl transition-transform duration-200 group-hover:scale-105",
+                          accent.iconBg,
+                          accent.iconText
+                        )}
+                      >
+                        <Layers className="h-5 w-5" />
+                      </div>
+
+                      <span
+                        className={cn(
+                          "inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold tabular-nums",
+                          accent.pillBg,
+                          accent.pillText,
+                          accent.pillBorder
+                        )}
+                      >
+                        <span
+                          aria-hidden="true"
+                          className={cn("h-1.5 w-1.5 rounded-full", accent.dot)}
+                        />
+                        {sheet.orderCount.toLocaleString("en-BD")}{" "}
+                        {sheet.orderCount === 1 ? "order" : "orders"}
+                      </span>
+                    </div>
+
+                    {/* Body */}
+                    <div className="flex-1 px-5 pb-4">
+                      <h4 className="text-[17px] font-bold tracking-tight text-ink transition-colors group-hover:text-brand-deep">
+                        {sheet.name}
+                      </h4>
+                      <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-ink-muted">
+                        {sheet.description ||
+                          "View, search, add, and confirm customer orders for this sheet."}
+                      </p>
+                    </div>
+
+                    {/* Footer */}
+                    <div className="flex items-center justify-between border-t border-line-soft bg-surface-tint/60 px-5 py-3 text-xs font-bold">
+                      <span className={accent.actionText}>Open Orders</span>
+                      <span
+                        className={cn(
+                          "inline-flex h-7 w-7 items-center justify-center rounded-full border transition-all duration-200 group-hover:translate-x-0.5",
+                          accent.pillBg,
+                          accent.pillText,
+                          accent.pillBorder
+                        )}
+                      >
+                        <ArrowRight className="h-3.5 w-3.5" />
+                      </span>
+                    </div>
+                  </Link>
+                );
+              })}
+            </div>
+          )}
+        </section>
       </div>
 
       {/* Create New Sheet Modal */}
-      {addOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-[1px]">
-          <div className="w-full max-w-md rounded-2xl border border-[#E5E9E7] bg-white p-6 shadow-xl">
-            <div className="mb-5 flex items-center justify-between">
-              <div>
-                <h3 className="text-base font-semibold text-[#142C25]">
-                  Create New Sheet
-                </h3>
-                <p className="text-xs text-[#64748B]">
-                  New sheets include all default order fields automatically.
-                </p>
-              </div>
-              <button
-                onClick={() => setAddOpen(false)}
-                className="rounded-lg p-1.5 text-[#64748B] hover:bg-[#F5F7F6]"
-                aria-label="Close"
-              >
-                <X className="h-4 w-4" />
-              </button>
+      <Modal
+        open={addOpen}
+        onClose={() => setAddOpen(false)}
+        title="Create New Sheet"
+        description="Every new sheet automatically includes all default order fields."
+        icon={<Layers className="h-4.5 w-4.5" />}
+        footer={
+          <>
+            <Button variant="outline" size="sm" onClick={() => setAddOpen(false)}>
+              Cancel
+            </Button>
+            <Button
+              type="submit"
+              form="create-sheet-form"
+              size="sm"
+              loading={creating}
+              leftIcon={<Plus className="h-4 w-4" />}
+            >
+              Create Sheet
+            </Button>
+          </>
+        }
+      >
+        <form id="create-sheet-form" onSubmit={handleCreateSheet} className="space-y-4">
+          {error && (
+            <div className="rounded-xl border border-danger-border bg-danger-soft px-3.5 py-2.5 text-xs font-medium text-danger-ink">
+              {error}
             </div>
-            <form onSubmit={handleCreateSheet} className="space-y-4">
-              {error && (
-                <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
-                  {error}
-                </div>
-              )}
-              <div>
-                <label className="mb-1.5 block text-xs font-medium text-[#142C25]">
-                  Sheet Name *
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder="e.g. Panjabi Orders"
-                  className="w-full rounded-lg border border-[#E5E9E7] px-3 py-2 text-sm outline-none focus:border-[#1F6B50] focus:ring-2 focus:ring-[#E8F3ED]"
-                />
-              </div>
-              <div>
-                <label className="mb-1.5 block text-xs font-medium text-[#142C25]">
-                  Description
-                </label>
-                <textarea
-                  rows={2}
-                  value={description}
-                  onChange={(e) => setDescription(e.target.value)}
-                  placeholder="Optional description of what this sheet tracks"
-                  className="w-full rounded-lg border border-[#E5E9E7] px-3 py-2 text-sm outline-none focus:border-[#1F6B50] focus:ring-2 focus:ring-[#E8F3ED]"
-                />
-              </div>
-              <div className="flex justify-end gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setAddOpen(false)}
-                  className="rounded-lg border border-[#E5E9E7] px-4 py-2 text-sm font-medium text-[#142C25] hover:bg-[#F5F7F6]"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={creating}
-                  className="rounded-lg bg-[#1F6B50] px-4 py-2 text-sm font-medium text-white hover:bg-[#195741] disabled:opacity-60"
-                >
-                  {creating ? "Creating..." : "Create Sheet"}
-                </button>
-              </div>
-            </form>
+          )}
+
+          <div>
+            <FieldLabel htmlFor="sheet-name" required>
+              Sheet Name
+            </FieldLabel>
+            <Input
+              id="sheet-name"
+              required
+              autoFocus
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="e.g. Panjabi Orders"
+            />
           </div>
-        </div>
-      )}
+
+          <div>
+            <FieldLabel htmlFor="sheet-desc">Description</FieldLabel>
+            <Textarea
+              id="sheet-desc"
+              rows={3}
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              placeholder="Optional description of what orders this sheet tracks"
+            />
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-line-soft bg-surface-tint p-3">
+            <span className="mr-1 text-[11px] font-semibold text-ink-muted">
+              Included:
+            </span>
+            <Badge variant="brand">Order ID</Badge>
+            <Badge variant="emerald">Status</Badge>
+            <Badge variant="sky">Customer</Badge>
+            <Badge variant="indigo">Items</Badge>
+            <Badge variant="amber">BDT Price</Badge>
+          </div>
+        </form>
+      </Modal>
     </AppShell>
   );
 }
