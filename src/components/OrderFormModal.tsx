@@ -86,7 +86,6 @@ export function OrderFormModal({
   const [notes, setNotes] = useState("");
   const [feedback, setFeedback] = useState("");
   const [status, setStatus] = useState<"PENDING" | "CONFIRMED">("PENDING");
-  const [discount, setDiscount] = useState(0);
   const [deliveryCharge, setDeliveryCharge] = useState(0);
   const [items, setItems] = useState<DraftItem[]>([]);
   const [customValues, setCustomValues] = useState<Record<string, unknown>>({});
@@ -108,7 +107,6 @@ export function OrderFormModal({
       setNotes(editingOrder.notes || "");
       setFeedback(editingOrder.feedback || "");
       setStatus(editingOrder.status);
-      setDiscount(editingOrder.discount);
       setDeliveryCharge(editingOrder.deliveryCharge);
       setItems(
         editingOrder.items.map((i) => ({
@@ -132,7 +130,6 @@ export function OrderFormModal({
       setNotes("");
       setFeedback("");
       setStatus("PENDING");
-      setDiscount(0);
       setDeliveryCharge(0);
       setItems([]);
       const defaults: Record<string, unknown> = {};
@@ -188,7 +185,7 @@ export function OrderFormModal({
 
   const totals = useMemo(() => {
     if (items.length === 0) {
-      return { totalQuantity: 0, subtotal: 0, grandTotal: Math.max(0, deliveryCharge - discount) };
+      return { totalQuantity: 0, subtotal: 0, grandTotal: Math.max(0, deliveryCharge) };
     }
     try {
       return calculateOrderTotals(
@@ -197,13 +194,13 @@ export function OrderFormModal({
           quantity: i.quantity,
           unitPrice: i.unitPrice,
         })),
-        discount,
+        0,
         deliveryCharge
       );
     } catch {
       return { totalQuantity: 0, subtotal: 0, grandTotal: 0 };
     }
-  }, [items, discount, deliveryCharge]);
+  }, [items, deliveryCharge]);
 
   function addProduct(product: ProductOption) {
     setItems((prev) => [
@@ -248,7 +245,7 @@ export function OrderFormModal({
         notes: notes || null,
         feedback: feedback || null,
         status,
-        discount,
+        discount: 0,
         deliveryCharge,
         items: items.map((i) => ({
           productId: i.productId,
@@ -533,18 +530,7 @@ export function OrderFormModal({
             )}
 
             {/* Pricing Summary */}
-            <div className="mt-4 grid grid-cols-1 gap-3 border-t border-[#E5E9E7] pt-3 sm:grid-cols-3">
-              <div>
-                <label className="mb-1 block text-xs text-[#64748B]">Custom Price (৳)</label>
-                <input
-                  type="number"
-                  min={0}
-                  step="0.01"
-                  value={discount}
-                  onChange={(e) => setDiscount(Math.max(0, parseFloat(e.target.value) || 0))}
-                  className="w-full rounded-lg border border-[#E5E9E7] bg-white px-3 py-1.5 text-sm"
-                />
-              </div>
+            <div className="mt-4 grid grid-cols-1 gap-3 border-t border-[#E5E9E7] pt-3 sm:grid-cols-2">
               <div>
                 <label className="mb-1 block text-xs text-[#64748B]">Delivery Charge (৳)</label>
                 <input
