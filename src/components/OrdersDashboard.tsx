@@ -1,23 +1,26 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import {
-  Plus,
-  Search,
-  Download,
-  Edit2,
-  Trash2,
-  Copy,
+  ArrowLeft,
+  Calendar,
   CheckCircle2,
-  Clock,
   ChevronLeft,
   ChevronRight,
+  Clock,
+  Download,
+  Edit2,
+  Eye,
   FileSpreadsheet,
-  X,
-  ArrowLeft,
+  MapPin,
   PackagePlus,
+  Phone,
+  Plus,
+  Search,
+  Trash2,
+  User,
 } from "lucide-react";
-import Link from "next/link";
 import { AppShell, NavUser } from "@/components/AppShell";
 import { CreateSheetDrawer, CreatedSheetResult } from "@/components/CreateSheetDrawer";
 import {
@@ -26,6 +29,19 @@ import {
   ProductOption,
   SheetAttributeDef,
 } from "@/components/OrderFormModal";
+import {
+  Badge,
+  Button,
+  ConfirmDialog,
+  Drawer,
+  FieldLabel,
+  Input,
+  Modal,
+  TableSkeleton,
+  Toast,
+  cn,
+  getSheetAccent,
+} from "@/components/ui";
 import { formatBDT } from "@/lib/calculations";
 
 export interface SheetSummary {
@@ -41,6 +57,7 @@ interface OrdersDashboardProps {
 }
 
 export function OrdersDashboard({ user, initialSheets }: OrdersDashboardProps) {
+  const isAdmin = user.role === "ADMIN";
   const [sheets, setSheets] = useState<SheetSummary[]>(initialSheets);
   const [activeSheetId, setActiveSheetId] = useState<string>(initialSheets[0]?.id || "");
   const [orders, setOrders] = useState<OrderRecord[]>([]);
@@ -58,23 +75,30 @@ export function OrdersDashboard({ user, initialSheets }: OrdersDashboardProps) {
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
 
-  // Modals
+  // Drawers & Modals
   const [orderModalOpen, setOrderModalOpen] = useState(false);
   const [editingOrder, setEditingOrder] = useState<OrderRecord | null>(null);
+  const [viewingOrder, setViewingOrder] = useState<OrderRecord | null>(null);
   const [addSheetOpen, setAddSheetOpen] = useState(false);
   const [confirmDeleteOrder, setConfirmDeleteOrder] = useState<OrderRecord | null>(null);
+  const [deletingOrder, setDeletingOrder] = useState(false);
+
+  // Quick Add Product
   const [addProductOpen, setAddProductOpen] = useState(false);
   const [prodName, setProdName] = useState("");
   const [prodSku, setProdSku] = useState("");
   const [prodPrice, setProdPrice] = useState("");
   const [prodSaving, setProdSaving] = useState(false);
-  const [toast, setToast] = useState<string | null>(null);
+  const [prodError, setProdError] = useState<string | null>(null);
+
+  const [toast, setToast] = useState<{ message: string; tone: "success" | "error" } | null>(null);
 
   const activeSheet = sheets.find((s) => s.id === activeSheetId) || null;
+  const activeAccent = activeSheet ? getSheetAccent(activeSheet.id) : null;
 
-  function showToast(msg: string) {
-    setToast(msg);
-    setTimeout(() => setToast(null), 3000);
+  function notify(message: string, tone: "success" | "error" = "success") {
+    setToast({ message, tone });
+    setTimeout(() => setToast(null), 3200);
   }
 
   const fetchProducts = useCallback(async () => {
@@ -113,7 +137,10 @@ export function OrdersDashboard({ user, initialSheets }: OrdersDashboardProps) {
         const data = await res.json();
         setOrders(data.orders || []);
         setTotal(data.total || 0);
-        setTotalPages(data.totalPages || 1);
+        setTotalPages(Math.max(1, data.totalPages || 1));
+      } else {
+        const data = await res.json().catch(() => ({}));
+        notify(data.error || "Could not load orders", "error");
       }
     } finally {
       setLoading(false);
@@ -142,31 +169,41 @@ export function OrdersDashboard({ user, initialSheets }: OrdersDashboardProps) {
       body: JSON.stringify({ status: nextStatus }),
     });
     if (res.ok) {
-      showToast(`Order ${order.orderNumber} marked as ${nextStatus}`);
+      notify(
+        `Order ${order.orderNumber} marked as ${nextStatus === "CONFIRMED" ? "Confirmed" : "Pending"}`,
+        "success"
+      );
+      if (viewingOrder?.id === order.id) {
+        setViewingOrder({ ...order, status: nextStatus });
+      }
       fetchOrders();
+    } else {
+      const data = await res.json().catch(() => ({}));
+      notify(data.error || "Could not update status", "error");
     }
   }
 
-  async function handleDuplicateOrder(order: OrderRecord) {
-    const res = await fetch(`/api/sheets/${activeSheetId}/orders/${order.id}/duplicate`, {
-      method: "POST",
-    });
-    if (res.ok) {
-      showToast(`Order ${order.orderNumber} duplicated`);
-      fetchOrders();
-    }
-  }
-
-  async function handleDeleteOrder() {
+  async function handleConfirmDeleteOrder() {
     if (!confirmDeleteOrder) return;
-    const res = await fetch(
-      `/api/sheets/${activeSheetId}/orders/${confirmDeleteOrder.id}`,
-      { method: "DELETE" }
-    );
-    if (res.ok) {
-      showToast(`Order ${confirmDeleteOrder.orderNumber} deleted`);
-      setConfirmDeleteOrder(null);
-      fetchOrders();
+    setDeletingOrder(true);
+    try {
+      const res = await fetch(
+        `/api/sheets/${activeSheetId}/orders/${confirmDeleteOrder.id}`,
+        { method: "DELETE" }
+      );
+      if (res.ok) {
+        notify(`Deleted order ${confirmDeleteOrder.orderNumber}`, "success");
+        if (viewingOrder?.id === confirmDeleteOrder.id) {
+          setViewingOrder(null);
+        }
+        setConfirmDeleteOrder(null);
+        fetchOrders();
+      } else {
+        const data = await res.json().catch(() => ({}));
+        notify(data.error || "Could not delete order", "error");
+      }
+    } finally {
+      setDeletingOrder(false);
     }
   }
 
@@ -182,19 +219,20 @@ export function OrdersDashboard({ user, initialSheets }: OrdersDashboardProps) {
     ]);
     setActiveSheetId(sheet.id);
     setPage(1);
-    showToast(`Sheet "${sheet.name}" created`);
+    notify(`Sheet "${sheet.name}" created`, "success");
   }
 
   async function handleCreateProduct(e: React.FormEvent) {
     e.preventDefault();
+    setProdError(null);
     setProdSaving(true);
     try {
       const res = await fetch("/api/products", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          name: prodName,
-          sku: prodSku,
+          name: prodName.trim(),
+          sku: prodSku.trim(),
           defaultPrice: Number(prodPrice) || 0,
           isActive: true,
         }),
@@ -204,21 +242,263 @@ export function OrdersDashboard({ user, initialSheets }: OrdersDashboardProps) {
         setProdSku("");
         setProdPrice("");
         setAddProductOpen(false);
-        showToast("Product added to catalogue");
+        notify("Product added to catalogue", "success");
         fetchProducts();
       } else {
         const data = await res.json().catch(() => ({}));
-        showToast(data.error || "Failed to add product");
+        setProdError(data.error || "Failed to add product");
       }
     } finally {
       setProdSaving(false);
     }
   }
 
+  const hasActiveFilters =
+    Boolean(search.trim()) ||
+    statusFilter !== "ALL" ||
+    Boolean(productFilter) ||
+    Boolean(dateFrom) ||
+    Boolean(dateTo);
+
+  function clearFilters() {
+    setSearch("");
+    setStatusFilter("ALL");
+    setProductFilter("");
+    setDateFrom("");
+    setDateTo("");
+    setPage(1);
+  }
+
+  function renderOrderDetailsDrawer() {
+    if (!viewingOrder) return null;
+    const adv = viewingOrder.advancedPayment ?? 0;
+    const due = Math.max(0, viewingOrder.grandTotal - adv);
+    const totalQty = viewingOrder.items.reduce((sum, i) => sum + i.quantity, 0);
+
+    return (
+      <Drawer
+        open={Boolean(viewingOrder)}
+        onClose={() => setViewingOrder(null)}
+        title={viewingOrder.orderNumber}
+        description={`${activeSheet?.name || "Order"} · ${viewingOrder.orderDate.slice(0, 10)}`}
+        badge={
+          <Badge variant={viewingOrder.status === "CONFIRMED" ? "emerald" : "amber"} dot>
+            {viewingOrder.status === "CONFIRMED" ? "Confirmed" : "Pending"}
+          </Badge>
+        }
+        widthClass="max-w-xl"
+        footer={
+          <div className="flex flex-wrap items-center justify-between gap-2.5">
+            <div className="flex items-center gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => handleToggleStatus(viewingOrder)}
+              >
+                Mark as {viewingOrder.status === "CONFIRMED" ? "Pending" : "Confirmed"}
+              </Button>
+              {isAdmin && (
+                <Button
+                  variant="dangerSoft"
+                  size="sm"
+                  leftIcon={<Trash2 className="h-3.5 w-3.5" />}
+                  onClick={() => setConfirmDeleteOrder(viewingOrder)}
+                >
+                  Delete
+                </Button>
+              )}
+            </div>
+            <Button
+              variant="primary"
+              size="sm"
+              leftIcon={<Edit2 className="h-3.5 w-3.5" />}
+              onClick={() => {
+                const target = viewingOrder;
+                setViewingOrder(null);
+                setEditingOrder(target);
+                setOrderModalOpen(true);
+              }}
+            >
+              Edit order
+            </Button>
+          </div>
+        }
+      >
+        <div className="space-y-6">
+          {/* Customer & Delivery */}
+          <section className="space-y-3">
+            <h3 className="text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
+              Customer & delivery
+            </h3>
+            <div className="divide-y divide-line-soft rounded-xl border border-line bg-surface-tint/60">
+              <div className="flex items-start gap-3 px-4 py-3">
+                <User className="mt-0.5 h-4 w-4 shrink-0 text-ink-subtle" />
+                <div>
+                  <p className="text-sm font-semibold text-ink">
+                    {viewingOrder.customerName}
+                  </p>
+                  {viewingOrder.contactPerson && (
+                    <p className="mt-0.5 text-xs font-medium text-brand">
+                      Contact person: {viewingOrder.contactPerson}
+                    </p>
+                  )}
+                </div>
+              </div>
+              <div className="flex items-center gap-3 px-4 py-3">
+                <Phone className="h-4 w-4 shrink-0 text-ink-subtle" />
+                <p className="text-sm tabular-nums text-ink">{viewingOrder.phoneNumber}</p>
+              </div>
+              <div className="flex items-center gap-3 px-4 py-3">
+                <Calendar className="h-4 w-4 shrink-0 text-ink-subtle" />
+                <p className="text-sm tabular-nums text-ink">
+                  {viewingOrder.orderDate.slice(0, 10)}
+                </p>
+              </div>
+              <div className="flex items-start gap-3 px-4 py-3">
+                <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-ink-subtle" />
+                <p className="text-sm text-ink">{viewingOrder.deliveryAddress}</p>
+              </div>
+            </div>
+          </section>
+
+          {/* Ordered Items Table */}
+          <section className="space-y-3">
+            <div className="flex items-center justify-between">
+              <h3 className="text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
+                Ordered items
+              </h3>
+              <span className="text-xs font-medium tabular-nums text-ink-subtle">
+                Total qty: {totalQty}
+              </span>
+            </div>
+            <div className="overflow-hidden rounded-xl border border-line">
+              <table className="w-full border-collapse text-left text-xs">
+                <thead>
+                  <tr className="border-b border-line bg-surface-tint text-[10px] font-semibold uppercase tracking-wider text-ink-muted">
+                    <th className="px-3.5 py-2.5">Product</th>
+                    <th className="px-3 py-2.5 text-right">Qty</th>
+                    <th className="px-3 py-2.5 text-right">Unit price</th>
+                    <th className="px-3.5 py-2.5 text-right">Subtotal</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-line-soft">
+                  {viewingOrder.items.map((item, idx) => (
+                    <tr key={idx}>
+                      <td className="px-3.5 py-2.5">
+                        <p className="font-medium text-ink">{item.productName}</p>
+                        <p className="font-mono text-[11px] text-ink-subtle">
+                          {item.productSku}
+                        </p>
+                      </td>
+                      <td className="px-3 py-2.5 text-right font-semibold tabular-nums text-ink">
+                        {item.quantity}
+                      </td>
+                      <td className="px-3 py-2.5 text-right tabular-nums text-ink-muted">
+                        {formatBDT(item.unitPrice)}
+                      </td>
+                      <td className="px-3.5 py-2.5 text-right font-semibold tabular-nums text-ink">
+                        {formatBDT(item.subtotal)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          {/* Payment Summary */}
+          <section className="space-y-2 rounded-xl border border-line bg-surface-tint/60 p-4 text-sm">
+            <div className="flex justify-between text-ink-muted">
+              <span>Subtotal</span>
+              <span className="tabular-nums">{formatBDT(viewingOrder.subtotal)}</span>
+            </div>
+            <div className="flex justify-between text-ink-muted">
+              <span>Delivery charge</span>
+              <span className="tabular-nums">{formatBDT(viewingOrder.deliveryCharge)}</span>
+            </div>
+            <div className="flex justify-between border-t border-line pt-2 text-base font-bold text-ink">
+              <span>Grand total</span>
+              <span className="tabular-nums text-brand">{formatBDT(viewingOrder.grandTotal)}</span>
+            </div>
+            {adv > 0 && (
+              <>
+                <div className="flex justify-between text-xs font-medium text-emerald-ink">
+                  <span>Advanced payment</span>
+                  <span className="tabular-nums">{formatBDT(adv)}</span>
+                </div>
+                <div className="flex justify-between text-xs font-semibold text-amber-ink">
+                  <span>Due amount</span>
+                  <span className="tabular-nums">{formatBDT(due)}</span>
+                </div>
+              </>
+            )}
+          </section>
+
+          {/* Notes & Feedback */}
+          {(viewingOrder.notes || viewingOrder.feedback) && (
+            <section className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              {viewingOrder.notes && (
+                <div className="rounded-xl border border-line-soft bg-surface-tint/60 p-3.5">
+                  <p className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
+                    Notes
+                  </p>
+                  <p className="text-xs leading-relaxed text-ink-soft">
+                    {viewingOrder.notes}
+                  </p>
+                </div>
+              )}
+              {viewingOrder.feedback && (
+                <div className="rounded-xl border border-line-soft bg-surface-tint/60 p-3.5">
+                  <p className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
+                    Customer feedback
+                  </p>
+                  <p className="text-xs italic leading-relaxed text-ink-soft">
+                    &ldquo;{viewingOrder.feedback}&rdquo;
+                  </p>
+                </div>
+              )}
+            </section>
+          )}
+
+          {/* Custom Sheet Attributes */}
+          {viewingOrder.customValues && viewingOrder.customValues.length > 0 && (
+            <section className="space-y-2.5 border-t border-line-soft pt-4">
+              <h3 className="text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
+                Custom fields
+              </h3>
+              <div className="divide-y divide-line-soft rounded-xl border border-line bg-surface">
+                {viewingOrder.customValues.map((cv) => {
+                  const attr = attributes.find((a) => a.id === cv.attributeId);
+                  if (!attr) return null;
+                  const val =
+                    typeof cv.value === "boolean"
+                      ? cv.value
+                        ? "Yes"
+                        : "No"
+                      : String(cv.value ?? "—");
+                  return (
+                    <div
+                      key={cv.attributeId}
+                      className="flex items-center justify-between gap-4 px-4 py-2.5 text-xs"
+                    >
+                      <span className="font-medium text-ink-muted">{attr.label}</span>
+                      <span className="font-semibold text-ink">{val}</span>
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+          )}
+        </div>
+      </Drawer>
+    );
+  }
+
   return (
     <AppShell
       user={user}
       title={activeSheet ? activeSheet.name : "Order Management"}
+      subtitle={activeSheet?.description || undefined}
       headerRight={
         <div className="flex items-center gap-2">
           <select
@@ -227,7 +507,7 @@ export function OrdersDashboard({ user, initialSheets }: OrdersDashboardProps) {
               setActiveSheetId(e.target.value);
               setPage(1);
             }}
-            className="rounded-lg border border-[#E5E9E7] bg-white px-3 py-1.5 text-sm font-medium text-[#142C25] outline-none focus:border-[#1F6B50]"
+            className="h-9 rounded-lg border border-line-strong bg-surface px-3 text-sm font-medium text-ink outline-none transition hover:border-brand/50 focus:border-brand focus:ring-2 focus:ring-brand/15"
             aria-label="Select Sheet"
           >
             {sheets.map((s) => (
@@ -237,65 +517,105 @@ export function OrdersDashboard({ user, initialSheets }: OrdersDashboardProps) {
             ))}
           </select>
 
-          {user.role === "ADMIN" && (
-            <button
+          {isAdmin && (
+            <Button
+              variant="outline"
+              size="sm"
+              leftIcon={<Plus className="h-3.5 w-3.5" />}
               onClick={() => setAddSheetOpen(true)}
-              className="flex items-center gap-1 rounded-lg border border-[#E5E9E7] bg-white px-2.5 py-1.5 text-xs font-medium text-[#142C25] hover:bg-[#F5F7F6]"
             >
-              <Plus className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">Add Sheet</span>
-            </button>
+              <span className="hidden sm:inline">New sheet</span>
+            </Button>
           )}
         </div>
       }
     >
-      {toast && (
-        <div className="fixed bottom-4 right-4 z-50 rounded-lg bg-[#142C25] px-4 py-2.5 text-sm font-medium text-white shadow-lg">
-          {toast}
-        </div>
-      )}
+      <Toast
+        message={toast?.message ?? null}
+        tone={toast?.tone ?? "success"}
+        onDismiss={() => setToast(null)}
+      />
 
       {!activeSheet ? (
-        <div className="rounded-xl border border-[#E5E9E7] bg-white p-12 text-center">
-          <FileSpreadsheet className="mx-auto mb-3 h-10 w-10 text-[#64748B]" />
-          <h2 className="text-base font-semibold text-[#142C25]">No Sheets Available</h2>
-          <p className="mt-1 text-sm text-[#64748B]">
-            {user.role === "ADMIN"
+        <div className="rounded-xl border border-dashed border-line-strong bg-surface p-14 text-center">
+          <FileSpreadsheet className="mx-auto mb-3 h-10 w-10 text-ink-subtle" />
+          <h2 className="text-base font-semibold text-ink">No Sheets Available</h2>
+          <p className="mt-1 text-sm text-ink-muted">
+            {isAdmin
               ? "Create your first sheet to start managing orders."
               : "Ask an administrator to assign you to a sheet."}
           </p>
         </div>
       ) : (
-        <div className="space-y-4">
-          {/* Sheet Header Banner */}
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#E5E9E7] bg-white px-5 py-3.5 shadow-xs">
+        <div className="overflow-hidden rounded-xl border border-line bg-surface shadow-[0_1px_2px_rgba(16,38,31,0.04)]">
+          {/* Sheet Subheader */}
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line bg-surface-tint/50 px-5 py-3.5">
             <div className="flex items-center gap-3">
               <Link
                 href="/"
-                className="flex items-center gap-1 rounded-lg border border-[#E5E9E7] px-2.5 py-1.5 text-xs font-medium text-[#64748B] transition hover:bg-[#F5F7F6] hover:text-[#142C25]"
+                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-line bg-surface px-2.5 text-xs font-medium text-ink-muted transition hover:border-line-strong hover:text-ink"
               >
                 <ArrowLeft className="h-3.5 w-3.5" />
-                All Sheets
+                All sheets
               </Link>
-              <div>
-                <h2 className="text-base font-semibold text-[#142C25]">{activeSheet.name}</h2>
-                {activeSheet.description && (
-                  <p className="text-xs text-[#64748B]">{activeSheet.description}</p>
+              <div className="flex items-center gap-2">
+                {activeAccent && (
+                  <span
+                    aria-hidden="true"
+                    className={cn("h-2.5 w-2.5 shrink-0 rounded-full", activeAccent.dot)}
+                  />
                 )}
+                <h2 className="text-sm font-semibold text-ink">{activeSheet.name}</h2>
               </div>
-            </div>
-            <div className="flex items-center gap-2 text-xs">
-              <span className="rounded-full bg-[#F5F7F6] px-3 py-1 font-medium text-[#142C25]">
-                Total: {total}
+              <span className="hidden rounded-full border border-line bg-surface px-2.5 py-0.5 text-[11px] font-semibold tabular-nums text-ink-muted sm:inline-flex">
+                {total.toLocaleString("en-BD")} {total === 1 ? "order" : "orders"}
               </span>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              {isAdmin && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  leftIcon={<PackagePlus className="h-3.5 w-3.5 text-brand" />}
+                  onClick={() => {
+                    setProdError(null);
+                    setAddProductOpen(true);
+                  }}
+                >
+                  Add product
+                </Button>
+              )}
+              {isAdmin && (
+                <a
+                  href={`/api/sheets/${activeSheetId}/export?format=xlsx&status=${statusFilter}&search=${encodeURIComponent(
+                    search
+                  )}`}
+                  className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-line-strong bg-surface px-3 text-xs font-semibold text-ink transition hover:border-brand/50 hover:bg-surface-tint"
+                >
+                  <Download className="h-3.5 w-3.5 text-ink-subtle" />
+                  Export
+                </a>
+              )}
+              <Button
+                variant="primary"
+                size="sm"
+                leftIcon={<Plus className="h-4 w-4" />}
+                onClick={() => {
+                  setEditingOrder(null);
+                  setOrderModalOpen(true);
+                }}
+              >
+                New order
+              </Button>
             </div>
           </div>
 
-          {/* Toolbar */}
-          <div className="flex flex-col gap-3 rounded-xl border border-[#E5E9E7] bg-white p-4 lg:flex-row lg:items-center lg:justify-between">
+          {/* Filter Toolbar */}
+          <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-line px-5 py-3">
             <div className="flex flex-wrap items-center gap-2">
               <div className="relative min-w-[220px] flex-1 sm:flex-initial">
-                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#64748B]" />
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-subtle" />
                 <input
                   type="text"
                   value={search}
@@ -304,23 +624,32 @@ export function OrdersDashboard({ user, initialSheets }: OrdersDashboardProps) {
                     setPage(1);
                   }}
                   placeholder="Search ID, customer, phone..."
-                  className="w-full rounded-lg border border-[#E5E9E7] py-1.5 pl-9 pr-3 text-sm outline-none focus:border-[#1F6B50]"
+                  aria-label="Search orders"
+                  className="h-9 w-full rounded-lg border border-line bg-surface-tint/60 pl-9 pr-3 text-sm text-ink placeholder:text-ink-subtle transition focus:border-brand focus:bg-surface focus:outline-none focus:ring-2 focus:ring-brand/15"
                 />
               </div>
 
-              <div className="flex rounded-lg border border-[#E5E9E7] bg-[#F5F7F6] p-0.5 text-xs font-medium">
+              <div
+                className="inline-flex rounded-lg border border-line bg-surface-tint p-0.5 text-xs font-medium"
+                role="tablist"
+                aria-label="Order status filter"
+              >
                 {(["ALL", "CONFIRMED", "PENDING"] as const).map((st) => (
                   <button
                     key={st}
+                    type="button"
+                    role="tab"
+                    aria-selected={statusFilter === st}
                     onClick={() => {
                       setStatusFilter(st);
                       setPage(1);
                     }}
-                    className={`rounded-md px-3 py-1 transition ${
+                    className={cn(
+                      "cursor-pointer rounded-md px-3 py-1 transition",
                       statusFilter === st
-                        ? "bg-white text-[#142C25] shadow-xs"
-                        : "text-[#64748B] hover:text-[#142C25]"
-                    }`}
+                        ? "bg-surface font-semibold text-ink shadow-[0_1px_2px_rgba(16,38,31,0.08)]"
+                        : "text-ink-muted hover:text-ink"
+                    )}
                   >
                     {st === "ALL" ? "All" : st === "CONFIRMED" ? "Confirmed" : "Pending"}
                   </button>
@@ -333,9 +662,10 @@ export function OrdersDashboard({ user, initialSheets }: OrdersDashboardProps) {
                   setProductFilter(e.target.value);
                   setPage(1);
                 }}
-                className="rounded-lg border border-[#E5E9E7] bg-white px-2.5 py-1.5 text-xs text-[#142C25]"
+                aria-label="Filter by product"
+                className="h-9 rounded-lg border border-line bg-surface px-2.5 text-xs font-medium text-ink focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/15"
               >
-                <option value="">All Products</option>
+                <option value="">All products</option>
                 {products.map((p) => (
                   <option key={p.id} value={p.id}>
                     {p.name} ({p.sku})
@@ -350,8 +680,9 @@ export function OrdersDashboard({ user, initialSheets }: OrdersDashboardProps) {
                   setDateFrom(e.target.value);
                   setPage(1);
                 }}
-                className="rounded-lg border border-[#E5E9E7] px-2.5 py-1.5 text-xs"
+                className="h-9 rounded-lg border border-line bg-surface px-2.5 text-xs text-ink focus:border-brand focus:outline-none"
                 title="From date"
+                aria-label="From date"
               />
               <input
                 type="date"
@@ -360,178 +691,181 @@ export function OrdersDashboard({ user, initialSheets }: OrdersDashboardProps) {
                   setDateTo(e.target.value);
                   setPage(1);
                 }}
-                className="rounded-lg border border-[#E5E9E7] px-2.5 py-1.5 text-xs"
+                className="h-9 rounded-lg border border-line bg-surface px-2.5 text-xs text-ink focus:border-brand focus:outline-none"
                 title="To date"
+                aria-label="To date"
               />
-            </div>
 
-            <div className="flex items-center gap-2">
-              {user.role === "ADMIN" && (
+              {hasActiveFilters && (
                 <button
-                  onClick={() => setAddProductOpen(true)}
-                  className="flex items-center gap-1.5 rounded-lg border border-[#E5E9E7] bg-white px-3 py-1.5 text-xs font-medium text-[#142C25] transition hover:bg-[#F5F7F6]"
+                  type="button"
+                  onClick={clearFilters}
+                  className="cursor-pointer px-2 text-xs font-medium text-brand hover:underline"
                 >
-                  <PackagePlus className="h-3.5 w-3.5 text-[#1F6B50]" />
-                  Add Product
+                  Clear
                 </button>
               )}
-              {user.role === "ADMIN" && (
-                <a
-                  href={`/api/sheets/${activeSheetId}/export?format=xlsx&status=${statusFilter}&search=${encodeURIComponent(
-                    search
-                  )}`}
-                  className="flex items-center gap-1.5 rounded-lg border border-[#E5E9E7] bg-white px-3 py-1.5 text-xs font-medium text-[#142C25] hover:bg-[#F5F7F6]"
-                >
-                  <Download className="h-3.5 w-3.5" />
-                  Export Excel
-                </a>
-              )}
-              <button
-                onClick={() => {
-                  setEditingOrder(null);
-                  setOrderModalOpen(true);
-                }}
-                className="flex items-center gap-1.5 rounded-lg bg-[#1F6B50] px-3.5 py-1.5 text-sm font-medium text-white hover:bg-[#195741]"
-              >
-                <Plus className="h-4 w-4" />
-                New Order
-              </button>
             </div>
-          </div>
 
-          {/* Record Count */}
-          <div className="flex items-center justify-between px-1 text-xs text-[#64748B]">
-            <span>
-              Showing <strong>{orders.length}</strong> of <strong>{total}</strong> orders
+            <span className="text-xs font-medium tabular-nums text-ink-subtle">
+              Showing {orders.length} of {total}
             </span>
           </div>
 
-          {/* Orders Table */}
-          <div className="overflow-hidden rounded-xl border border-[#E5E9E7] bg-white">
-            <div className="overflow-x-auto">
-              <table className="w-full border-collapse text-left text-sm">
-                <thead>
-                  <tr className="border-b border-[#E5E9E7] bg-[#F5F7F6] text-xs font-semibold uppercase tracking-wider text-[#64748B]">
-                    <th className="px-4 py-3">Order ID</th>
-                    <th className="px-4 py-3">Customer & Delivery</th>
-                    <th className="px-4 py-3">Ordered Items</th>
-                    <th className="px-4 py-3 text-right">Price</th>
-                    <th className="px-4 py-3">Status</th>
-                    <th className="px-4 py-3 text-right">Actions</th>
+          {/* Desktop Table */}
+          <div className="hidden overflow-x-auto md:block">
+            <table className="w-full border-collapse text-left text-sm">
+              <thead>
+                <tr className="border-b border-line bg-surface-tint text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
+                  <th className="px-5 py-3">Order ID</th>
+                  <th className="px-4 py-3">Customer & delivery</th>
+                  <th className="px-4 py-3">Ordered items</th>
+                  <th className="px-4 py-3 text-right">Price</th>
+                  <th className="px-4 py-3">Status</th>
+                  <th className="px-5 py-3 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-line-soft">
+                {loading ? (
+                  <TableSkeleton rows={5} columns={6} />
+                ) : orders.length === 0 ? (
+                  <tr>
+                    <td colSpan={6} className="px-5 py-14 text-center">
+                      <p className="text-sm font-semibold text-ink">
+                        No orders found
+                      </p>
+                      <p className="mt-1 text-xs text-ink-muted">
+                        {hasActiveFilters
+                          ? "Try adjusting or clearing your filters."
+                          : "Create the first order in this sheet."}
+                      </p>
+                    </td>
                   </tr>
-                </thead>
-                <tbody className="divide-y divide-[#E5E9E7]">
-                  {loading ? (
-                    Array.from({ length: 5 }).map((_, i) => (
-                      <tr key={i} className="animate-pulse">
-                        <td colSpan={6} className="px-4 py-4">
-                          <div className="h-4 w-full rounded bg-[#F5F7F6]" />
+                ) : (
+                  orders.map((order) => {
+                    const adv = order.advancedPayment ?? 0;
+                    const due = Math.max(0, order.grandTotal - adv);
+                    return (
+                      <tr
+                        key={order.id}
+                        className="transition-colors hover:bg-surface-tint/70"
+                      >
+                        <td className="whitespace-nowrap px-5 py-3.5 align-top">
+                          <button
+                            type="button"
+                            onClick={() => setViewingOrder(order)}
+                            className="cursor-pointer rounded border border-line bg-surface-tint px-2 py-0.5 font-mono text-xs font-semibold text-ink transition hover:border-brand/50 hover:bg-brand-soft hover:text-brand"
+                          >
+                            {order.orderNumber}
+                          </button>
+                          <p className="mt-1.5 text-[11px] tabular-nums text-ink-subtle">
+                            {order.orderDate.slice(0, 10)}
+                          </p>
                         </td>
-                      </tr>
-                    ))
-                  ) : orders.length === 0 ? (
-                    <tr>
-                      <td colSpan={6} className="px-4 py-12 text-center text-sm text-[#64748B]">
-                        No orders found matching your filters.
-                      </td>
-                    </tr>
-                  ) : (
-                    orders.map((order) => (
-                      <tr key={order.id} className="hover:bg-[#F5F7F6]/60">
-                        <td className="whitespace-nowrap px-4 py-3 align-top font-mono text-xs font-semibold text-[#142C25]">
-                          {order.orderNumber}
-                        </td>
-                        <td className="max-w-xs px-4 py-3 align-top">
-                          <p className="font-semibold text-[#142C25]">{order.customerName}</p>
+
+                        <td className="max-w-xs px-4 py-3.5 align-top">
+                          <p className="font-semibold text-ink">{order.customerName}</p>
                           {order.contactPerson && (
-                            <p className="text-xs font-medium text-[#1F6B50]">
+                            <p className="mt-0.5 text-xs font-medium text-brand">
                               Contact: {order.contactPerson}
                             </p>
                           )}
-                          <p className="text-xs text-[#64748B]">
-                            {order.phoneNumber} • {order.orderDate.slice(0, 10)}
+                          <p className="mt-0.5 text-xs tabular-nums text-ink-muted">
+                            {order.phoneNumber}
                           </p>
-                          <p className="mt-0.5 text-xs text-[#64748B]">{order.deliveryAddress}</p>
+                          <p className="mt-0.5 text-xs text-ink-muted">
+                            {order.deliveryAddress}
+                          </p>
                           {order.notes && (
-                            <p className="mt-1 rounded bg-[#F5F7F6] px-2 py-0.5 text-[11px] text-[#64748B]">
+                            <p className="mt-1.5 inline-block max-w-full rounded border border-line-soft bg-surface-tint px-2 py-0.5 text-[11px] text-ink-muted">
                               Note: {order.notes}
                             </p>
                           )}
                         </td>
-                        <td className="max-w-sm px-4 py-3 align-top">
-                          <div className="flex flex-wrap gap-1">
+
+                        <td className="max-w-sm px-4 py-3.5 align-top">
+                          <div className="flex flex-wrap gap-1.5">
                             {order.items.map((item, idx) => (
                               <span
                                 key={idx}
-                                className="inline-flex items-center rounded-md border border-[#E5E9E7] bg-[#F5F7F6] px-2 py-0.5 text-xs font-medium text-[#142C25]"
+                                className="inline-flex items-center rounded-md border border-line bg-surface-tint px-2 py-0.5 text-xs font-medium tabular-nums text-ink-soft"
                               >
                                 {item.productSku} × {item.quantity}
                               </span>
                             ))}
                           </div>
                           {order.feedback && (
-                            <p className="mt-1.5 text-xs italic text-[#64748B]">
+                            <p className="mt-1.5 text-xs italic text-ink-muted">
                               &ldquo;{order.feedback}&rdquo;
                             </p>
                           )}
                         </td>
-                        <td className="whitespace-nowrap px-4 py-3 text-right align-top">
-                          <p className="font-semibold tabular-nums text-[#142C25]">
+
+                        <td className="whitespace-nowrap px-4 py-3.5 text-right align-top">
+                          <p className="font-semibold tabular-nums text-ink">
                             {formatBDT(order.grandTotal)}
                           </p>
-                          {(order.advancedPayment ?? 0) > 0 && (
-                            <div className="mt-0.5 space-y-0.5 text-[11px] tabular-nums">
-                              <p className="text-[#1F6B50]">
-                                Adv: {formatBDT(order.advancedPayment ?? 0)}
-                              </p>
-                              <p className="font-medium text-amber-700">
-                                Due: {formatBDT(Math.max(0, order.grandTotal - (order.advancedPayment ?? 0)))}
+                          {adv > 0 && (
+                            <div className="mt-1 space-y-0.5 text-[11px] tabular-nums">
+                              <p className="text-emerald-ink">Adv: {formatBDT(adv)}</p>
+                              <p className="font-semibold text-amber-ink">
+                                Due: {formatBDT(due)}
                               </p>
                             </div>
                           )}
                         </td>
-                        <td className="whitespace-nowrap px-4 py-3 align-top">
+
+                        <td className="whitespace-nowrap px-4 py-3.5 align-top">
                           <button
+                            type="button"
                             onClick={() => handleToggleStatus(order)}
-                            className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium transition ${
-                              order.status === "CONFIRMED"
-                                ? "bg-[#E8F3ED] text-[#1F6B50]"
-                                : "bg-amber-50 text-amber-700"
-                            }`}
                             title="Click to toggle status"
+                            className={cn(
+                              "inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold transition",
+                              order.status === "CONFIRMED"
+                                ? "border-emerald-border bg-emerald-soft text-emerald-ink hover:bg-emerald-100"
+                                : "border-amber-border bg-amber-soft text-amber-ink hover:bg-amber-100"
+                            )}
                           >
                             {order.status === "CONFIRMED" ? (
-                              <CheckCircle2 className="h-3 w-3" />
+                              <CheckCircle2 className="h-3.5 w-3.5" />
                             ) : (
-                              <Clock className="h-3 w-3" />
+                              <Clock className="h-3.5 w-3.5" />
                             )}
                             {order.status === "CONFIRMED" ? "Confirmed" : "Pending"}
                           </button>
                         </td>
-                        <td className="whitespace-nowrap px-4 py-3 text-right align-top">
-                          <div className="inline-flex items-center gap-1">
+
+                        <td className="whitespace-nowrap px-5 py-3.5 text-right align-top">
+                          <div className="inline-flex items-center gap-1.5">
                             <button
+                              type="button"
+                              onClick={() => setViewingOrder(order)}
+                              title="View order details"
+                              aria-label={`View order ${order.orderNumber}`}
+                              className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-line bg-surface text-ink-soft transition hover:border-brand/50 hover:bg-brand-soft hover:text-brand"
+                            >
+                              <Eye className="h-4 w-4" />
+                            </button>
+                            <button
+                              type="button"
                               onClick={() => {
                                 setEditingOrder(order);
                                 setOrderModalOpen(true);
                               }}
-                              className="rounded p-1.5 text-[#64748B] hover:bg-[#E8F3ED] hover:text-[#1F6B50]"
                               title="Edit order"
+                              aria-label={`Edit order ${order.orderNumber}`}
+                              className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-line bg-surface text-ink-soft transition hover:border-line-strong hover:bg-surface-sunken hover:text-ink"
                             >
                               <Edit2 className="h-3.5 w-3.5" />
                             </button>
-                            <button
-                              onClick={() => handleDuplicateOrder(order)}
-                              className="rounded p-1.5 text-[#64748B] hover:bg-[#F5F7F6] hover:text-[#142C25]"
-                              title="Duplicate order"
-                            >
-                              <Copy className="h-3.5 w-3.5" />
-                            </button>
-                            {user.role === "ADMIN" && (
+                            {isAdmin && (
                               <button
+                                type="button"
                                 onClick={() => setConfirmDeleteOrder(order)}
-                                className="rounded p-1.5 text-[#64748B] hover:bg-red-50 hover:text-red-700"
                                 title="Delete order"
+                                aria-label={`Delete order ${order.orderNumber}`}
+                                className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-line bg-surface text-ink-subtle transition hover:border-danger-border hover:bg-danger-soft hover:text-danger-ink"
                               >
                                 <Trash2 className="h-3.5 w-3.5" />
                               </button>
@@ -539,39 +873,154 @@ export function OrdersDashboard({ user, initialSheets }: OrdersDashboardProps) {
                           </div>
                         </td>
                       </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
-            </div>
+                    );
+                  })
+                )}
+              </tbody>
+            </table>
+          </div>
 
-            {/* Pagination */}
-            {totalPages > 1 && (
-              <div className="flex items-center justify-between border-t border-[#E5E9E7] px-4 py-3 text-xs text-[#64748B]">
-                <span>
-                  Page {page} of {totalPages}
-                </span>
-                <div className="flex items-center gap-1">
-                  <button
-                    disabled={page <= 1}
-                    onClick={() => setPage((p) => p - 1)}
-                    className="rounded border border-[#E5E9E7] p-1 disabled:opacity-40"
-                  >
-                    <ChevronLeft className="h-4 w-4" />
-                  </button>
-                  <button
-                    disabled={page >= totalPages}
-                    onClick={() => setPage((p) => p + 1)}
-                    className="rounded border border-[#E5E9E7] p-1 disabled:opacity-40"
-                  >
-                    <ChevronRight className="h-4 w-4" />
-                  </button>
-                </div>
+          {/* Mobile Cards */}
+          <div className="divide-y divide-line-soft md:hidden">
+            {loading ? (
+              <div className="space-y-3 p-4">
+                {Array.from({ length: 3 }).map((_, i) => (
+                  <div key={i} className="h-24 animate-pulse rounded-lg bg-surface-sunken" />
+                ))}
               </div>
+            ) : orders.length === 0 ? (
+              <div className="px-4 py-12 text-center text-sm text-ink-muted">
+                No orders found.
+              </div>
+            ) : (
+              orders.map((order) => {
+                const adv = order.advancedPayment ?? 0;
+                const due = Math.max(0, order.grandTotal - adv);
+                return (
+                  <div key={order.id} className="space-y-2.5 px-4 py-3.5">
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <p className="font-mono text-xs font-semibold text-ink">
+                          {order.orderNumber}
+                        </p>
+                        <p className="mt-0.5 font-semibold text-ink">
+                          {order.customerName}
+                        </p>
+                        {order.contactPerson && (
+                          <p className="text-xs text-brand">Contact: {order.contactPerson}</p>
+                        )}
+                        <p className="text-xs tabular-nums text-ink-muted">
+                          {order.phoneNumber} · {order.orderDate.slice(0, 10)}
+                        </p>
+                      </div>
+                      <div className="text-right">
+                        <p className="text-sm font-bold tabular-nums text-ink">
+                          {formatBDT(order.grandTotal)}
+                        </p>
+                        {adv > 0 && (
+                          <p className="text-[11px] font-medium tabular-nums text-amber-ink">
+                            Due: {formatBDT(due)}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap gap-1">
+                      {order.items.map((item, idx) => (
+                        <span
+                          key={idx}
+                          className="rounded border border-line bg-surface-tint px-2 py-0.5 text-[11px] font-medium text-ink-soft"
+                        >
+                          {item.productSku} × {item.quantity}
+                        </span>
+                      ))}
+                    </div>
+
+                    <div className="flex items-center justify-between pt-1">
+                      <button
+                        type="button"
+                        onClick={() => handleToggleStatus(order)}
+                        className={cn(
+                          "inline-flex cursor-pointer items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-semibold",
+                          order.status === "CONFIRMED"
+                            ? "border-emerald-border bg-emerald-soft text-emerald-ink"
+                            : "border-amber-border bg-amber-soft text-amber-ink"
+                        )}
+                      >
+                        {order.status === "CONFIRMED" ? "Confirmed" : "Pending"}
+                      </button>
+
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => setViewingOrder(order)}
+                          aria-label={`View order ${order.orderNumber}`}
+                          className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-line bg-surface text-ink-soft"
+                        >
+                          <Eye className="h-4 w-4" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditingOrder(order);
+                            setOrderModalOpen(true);
+                          }}
+                          aria-label={`Edit order ${order.orderNumber}`}
+                          className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-line bg-surface text-ink-soft"
+                        >
+                          <Edit2 className="h-3.5 w-3.5" />
+                        </button>
+                        {isAdmin && (
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDeleteOrder(order)}
+                            aria-label={`Delete order ${order.orderNumber}`}
+                            className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-danger-border bg-danger-soft text-danger-ink"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })
             )}
           </div>
+
+          {/* Pagination */}
+          {totalPages > 1 && (
+            <div className="flex items-center justify-between border-t border-line bg-surface-tint/50 px-5 py-3 text-xs text-ink-muted">
+              <span className="tabular-nums">
+                Page <strong>{page}</strong> of <strong>{totalPages}</strong>
+              </span>
+              <div className="flex items-center gap-1.5">
+                <Button
+                  variant="outline"
+                  size="xs"
+                  disabled={page <= 1}
+                  leftIcon={<ChevronLeft className="h-3.5 w-3.5" />}
+                  onClick={() => setPage((p) => p - 1)}
+                >
+                  Prev
+                </Button>
+                <Button
+                  variant="outline"
+                  size="xs"
+                  disabled={page >= totalPages}
+                  rightIcon={<ChevronRight className="h-3.5 w-3.5" />}
+                  onClick={() => setPage((p) => p + 1)}
+                >
+                  Next
+                </Button>
+              </div>
+            </div>
+          )}
         </div>
       )}
+
+      {/* Order Details Drawer */}
+      {renderOrderDetailsDrawer()}
 
       {/* Order Form Drawer */}
       {activeSheetId && (
@@ -583,7 +1032,7 @@ export function OrdersDashboard({ user, initialSheets }: OrdersDashboardProps) {
           editingOrder={editingOrder}
           onClose={() => setOrderModalOpen(false)}
           onSaved={() => {
-            showToast(editingOrder ? "Order updated" : "Order created");
+            notify(editingOrder ? "Order updated" : "Order created", "success");
             fetchOrders();
           }}
         />
@@ -597,102 +1046,101 @@ export function OrdersDashboard({ user, initialSheets }: OrdersDashboardProps) {
       />
 
       {/* Quick Add Product Modal */}
-      {addProductOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-xl">
-            <div className="mb-4 flex items-center justify-between">
-              <h3 className="text-base font-semibold text-[#142C25]">
-                Add Product for {activeSheet?.name}
-              </h3>
-              <button onClick={() => setAddProductOpen(false)}>
-                <X className="h-4 w-4 text-[#64748B]" />
-              </button>
+      <Modal
+        open={addProductOpen}
+        onClose={() => !prodSaving && setAddProductOpen(false)}
+        title="Add product"
+        description="Added to the shared catalogue and ready for any sheet."
+        size="md"
+        footer={
+          <>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setAddProductOpen(false)}
+              disabled={prodSaving}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="submit"
+              form="quick-add-product-form"
+              variant="primary"
+              size="sm"
+              loading={prodSaving}
+            >
+              {prodSaving ? "Saving..." : "Add product"}
+            </Button>
+          </>
+        }
+      >
+        <form id="quick-add-product-form" onSubmit={handleCreateProduct} className="space-y-4">
+          {prodError && (
+            <div className="rounded-lg border border-danger-border bg-danger-soft px-3 py-2 text-xs font-medium text-danger-ink">
+              {prodError}
             </div>
-            <form onSubmit={handleCreateProduct} className="space-y-3">
-              <div>
-                <label className="mb-1 block text-xs font-medium">Product Name *</label>
-                <input
-                  type="text"
-                  required
-                  value={prodName}
-                  onChange={(e) => setProdName(e.target.value)}
-                  placeholder="e.g. Jamdani Sharee"
-                  className="w-full rounded-lg border border-[#E5E9E7] px-3 py-2 text-sm outline-none focus:border-[#1F6B50]"
-                />
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="mb-1 block text-xs font-medium">SKU / Code *</label>
-                  <input
-                    type="text"
-                    required
-                    value={prodSku}
-                    onChange={(e) => setProdSku(e.target.value)}
-                    placeholder="e.g. HD-2014"
-                    className="w-full rounded-lg border border-[#E5E9E7] px-3 py-2 text-sm outline-none focus:border-[#1F6B50]"
-                  />
-                </div>
-                <div>
-                  <label className="mb-1 block text-xs font-medium">Default Price (৳) *</label>
-                  <input
-                    type="number"
-                    min={0}
-                    step="0.01"
-                    required
-                    value={prodPrice}
-                    onChange={(e) => setProdPrice(e.target.value)}
-                    placeholder="1500"
-                    className="w-full rounded-lg border border-[#E5E9E7] px-3 py-2 text-sm outline-none focus:border-[#1F6B50]"
-                  />
-                </div>
-              </div>
-              <div className="flex justify-end gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setAddProductOpen(false)}
-                  className="rounded-lg border border-[#E5E9E7] px-3 py-1.5 text-sm"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={prodSaving}
-                  className="rounded-lg bg-[#1F6B50] px-4 py-1.5 text-sm font-medium text-white disabled:opacity-60"
-                >
-                  {prodSaving ? "Saving..." : "Add Product"}
-                </button>
-              </div>
-            </form>
+          )}
+          <div>
+            <FieldLabel htmlFor="qp-name" required>
+              Product name
+            </FieldLabel>
+            <Input
+              id="qp-name"
+              required
+              value={prodName}
+              onChange={(e) => setProdName(e.target.value)}
+              placeholder="e.g. Jamdani Sharee"
+            />
           </div>
-        </div>
-      )}
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <FieldLabel htmlFor="qp-sku" required>
+                SKU / code
+              </FieldLabel>
+              <Input
+                id="qp-sku"
+                required
+                value={prodSku}
+                onChange={(e) => setProdSku(e.target.value)}
+                placeholder="e.g. HD-2014"
+                className="font-mono"
+              />
+            </div>
+            <div>
+              <FieldLabel htmlFor="qp-price" required>
+                Default price (৳)
+              </FieldLabel>
+              <Input
+                id="qp-price"
+                type="number"
+                min={0}
+                step="0.01"
+                required
+                value={prodPrice}
+                onChange={(e) => setProdPrice(e.target.value)}
+                placeholder="1500"
+              />
+            </div>
+          </div>
+        </form>
+      </Modal>
 
       {/* Delete Confirmation */}
-      {confirmDeleteOrder && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <div className="w-full max-w-sm rounded-xl bg-white p-6 shadow-xl">
-            <h3 className="text-base font-semibold text-[#142C25]">Delete Order?</h3>
-            <p className="mt-2 text-sm text-[#64748B]">
-              Are you sure you want to delete order{" "}
-              <strong>{confirmDeleteOrder.orderNumber}</strong>? This action cannot be undone.
-            </p>
-            <div className="mt-5 flex justify-end gap-2">
-              <button
-                onClick={() => setConfirmDeleteOrder(null)}
-                className="rounded-lg border border-[#E5E9E7] px-3 py-1.5 text-sm"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={handleDeleteOrder}
-                className="rounded-lg bg-red-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-red-700"
-              >
-                Delete
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <ConfirmDialog
+        open={Boolean(confirmDeleteOrder)}
+        onClose={() => setConfirmDeleteOrder(null)}
+        onConfirm={handleConfirmDeleteOrder}
+        loading={deletingOrder}
+        tone="danger"
+        title="Delete order?"
+        confirmLabel="Delete"
+        message={
+          <>
+            Are you sure you want to delete order{" "}
+            <strong>{confirmDeleteOrder?.orderNumber}</strong>? This action cannot be undone.
+          </>
+        }
+      />
     </AppShell>
   );
 }
