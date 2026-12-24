@@ -9,6 +9,7 @@ import { logActivity } from "@/lib/activity";
 const updateOrderSchema = z.object({
   orderDate: z.string().min(1).optional(),
   customerName: z.string().trim().min(1).max(150).optional(),
+  contactPerson: z.string().trim().max(150).nullable().optional(),
   phoneNumber: z.string().trim().min(1).max(40).optional(),
   deliveryAddress: z.string().trim().min(1).max(500).optional(),
   notes: z.string().trim().max(1000).nullable().optional(),
@@ -16,6 +17,7 @@ const updateOrderSchema = z.object({
   status: z.nativeEnum(OrderStatus).optional(),
   discount: z.number().min(0).optional(),
   deliveryCharge: z.number().min(0).optional(),
+  advancedPayment: z.number().min(0).optional(),
   isArchived: z.boolean().optional(),
   items: z
     .array(
@@ -58,6 +60,7 @@ export async function GET(
       subtotal: Number(order.subtotal),
       discount: Number(order.discount),
       deliveryCharge: Number(order.deliveryCharge),
+      advancedPayment: Number(order.advancedPayment),
       grandTotal: Number(order.grandTotal),
       items: order.items.map((item) => ({
         ...item,
@@ -206,6 +209,7 @@ export async function PATCH(
       subtotal: Number(updated.subtotal),
       discount: Number(updated.discount),
       deliveryCharge: Number(updated.deliveryCharge),
+      advancedPayment: Number(updated.advancedPayment),
       grandTotal: Number(updated.grandTotal),
     },
   });

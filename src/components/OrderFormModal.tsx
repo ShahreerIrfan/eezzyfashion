@@ -28,6 +28,7 @@ export interface OrderRecord {
   orderNumber: string;
   orderDate: string;
   customerName: string;
+  contactPerson?: string | null;
   phoneNumber: string;
   deliveryAddress: string;
   notes: string | null;
@@ -36,6 +37,7 @@ export interface OrderRecord {
   subtotal: number;
   discount: number;
   deliveryCharge: number;
+  advancedPayment?: number;
   grandTotal: number;
   items: Array<{
     id?: string;
@@ -81,12 +83,14 @@ export function OrderFormModal({
 }: OrderFormModalProps) {
   const [orderDate, setOrderDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [customerName, setCustomerName] = useState("");
+  const [contactPerson, setContactPerson] = useState("");
   const [phoneNumber, setPhoneNumber] = useState("");
   const [deliveryAddress, setDeliveryAddress] = useState("");
   const [notes, setNotes] = useState("");
   const [feedback, setFeedback] = useState("");
   const [status, setStatus] = useState<"PENDING" | "CONFIRMED">("PENDING");
   const [deliveryCharge, setDeliveryCharge] = useState(0);
+  const [advancedPayment, setAdvancedPayment] = useState(0);
   const [items, setItems] = useState<DraftItem[]>([]);
   const [customValues, setCustomValues] = useState<Record<string, unknown>>({});
   const [productDropdownOpen, setProductDropdownOpen] = useState(false);
@@ -102,12 +106,14 @@ export function OrderFormModal({
     if (editingOrder) {
       setOrderDate(editingOrder.orderDate.slice(0, 10));
       setCustomerName(editingOrder.customerName);
+      setContactPerson(editingOrder.contactPerson || "");
       setPhoneNumber(editingOrder.phoneNumber);
       setDeliveryAddress(editingOrder.deliveryAddress);
       setNotes(editingOrder.notes || "");
       setFeedback(editingOrder.feedback || "");
       setStatus(editingOrder.status);
       setDeliveryCharge(editingOrder.deliveryCharge);
+      setAdvancedPayment(editingOrder.advancedPayment ?? 0);
       setItems(
         editingOrder.items.map((i) => ({
           productId: i.productId,
@@ -125,12 +131,14 @@ export function OrderFormModal({
     } else {
       setOrderDate(new Date().toISOString().slice(0, 10));
       setCustomerName("");
+      setContactPerson("");
       setPhoneNumber("");
       setDeliveryAddress("");
       setNotes("");
       setFeedback("");
       setStatus("PENDING");
       setDeliveryCharge(0);
+      setAdvancedPayment(0);
       setItems([]);
       const defaults: Record<string, unknown> = {};
       for (const attr of attributes) {
@@ -240,6 +248,7 @@ export function OrderFormModal({
       const payload = {
         orderDate,
         customerName,
+        contactPerson: contactPerson.trim() || null,
         phoneNumber,
         deliveryAddress,
         notes: notes || null,
@@ -247,6 +256,7 @@ export function OrderFormModal({
         status,
         discount: 0,
         deliveryCharge,
+        advancedPayment,
         items: items.map((i) => ({
           productId: i.productId,
           quantity: i.quantity,
@@ -342,6 +352,16 @@ export function OrderFormModal({
               />
             </div>
             <div>
+              <label className="mb-1 block text-xs font-medium text-[#142C25]">Contact Person</label>
+              <input
+                type="text"
+                value={contactPerson}
+                onChange={(e) => setContactPerson(e.target.value)}
+                placeholder="Optional contact person"
+                className="w-full rounded-lg border border-[#E5E9E7] px-3 py-2 text-sm outline-none focus:border-[#1F6B50]"
+              />
+            </div>
+            <div className="sm:col-span-2">
               <label className="mb-1 block text-xs font-medium text-[#142C25]">Phone Number *</label>
               <input
                 type="tel"
@@ -530,7 +550,7 @@ export function OrderFormModal({
             )}
 
             {/* Pricing Summary */}
-            <div className="mt-4 grid grid-cols-1 gap-3 border-t border-[#E5E9E7] pt-3 sm:grid-cols-2">
+            <div className="mt-4 grid grid-cols-1 gap-3 border-t border-[#E5E9E7] pt-3 sm:grid-cols-3">
               <div>
                 <label className="mb-1 block text-xs text-[#64748B]">Delivery Charge (৳)</label>
                 <input
@@ -544,6 +564,19 @@ export function OrderFormModal({
                   className="w-full rounded-lg border border-[#E5E9E7] bg-white px-3 py-1.5 text-sm"
                 />
               </div>
+              <div>
+                <label className="mb-1 block text-xs text-[#64748B]">Advanced Payment (৳)</label>
+                <input
+                  type="number"
+                  min={0}
+                  step="0.01"
+                  value={advancedPayment}
+                  onChange={(e) =>
+                    setAdvancedPayment(Math.max(0, parseFloat(e.target.value) || 0))
+                  }
+                  className="w-full rounded-lg border border-[#E5E9E7] bg-white px-3 py-1.5 text-sm"
+                />
+              </div>
               <div className="flex flex-col justify-end text-right">
                 <span className="text-xs text-[#64748B]">
                   Subtotal: {formatBDT(totals.subtotal)}
@@ -551,6 +584,11 @@ export function OrderFormModal({
                 <span className="text-base font-bold text-[#1F6B50]">
                   Grand Total: {formatBDT(totals.grandTotal)}
                 </span>
+                {advancedPayment > 0 && (
+                  <span className="text-xs font-semibold text-amber-700">
+                    Due: {formatBDT(Math.max(0, totals.grandTotal - advancedPayment))}
+                  </span>
+                )}
               </div>
             </div>
           </div>

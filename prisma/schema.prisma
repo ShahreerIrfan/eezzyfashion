@@ -136,6 +136,7 @@ model Order {
   sheetId         String
   orderDate       DateTime
   customerName    String
+  contactPerson   String?
   phoneNumber     String
   deliveryAddress String
   notes           String?
@@ -144,6 +145,7 @@ model Order {
   subtotal        Decimal     @db.Decimal(12, 2)
   discount        Decimal     @default(0) @db.Decimal(12, 2)
   deliveryCharge  Decimal     @default(0) @db.Decimal(12, 2)
+  advancedPayment Decimal     @default(0) @db.Decimal(12, 2)
   grandTotal      Decimal     @db.Decimal(12, 2)
   createdById     String?
   updatedById     String?

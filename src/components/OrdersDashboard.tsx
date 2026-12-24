@@ -443,6 +443,11 @@ export function OrdersDashboard({ user, initialSheets }: OrdersDashboardProps) {
                         </td>
                         <td className="max-w-xs px-4 py-3 align-top">
                           <p className="font-semibold text-[#142C25]">{order.customerName}</p>
+                          {order.contactPerson && (
+                            <p className="text-xs font-medium text-[#1F6B50]">
+                              Contact: {order.contactPerson}
+                            </p>
+                          )}
                           <p className="text-xs text-[#64748B]">
                             {order.phoneNumber} • {order.orderDate.slice(0, 10)}
                           </p>
@@ -470,8 +475,20 @@ export function OrdersDashboard({ user, initialSheets }: OrdersDashboardProps) {
                             </p>
                           )}
                         </td>
-                        <td className="whitespace-nowrap px-4 py-3 text-right align-top font-semibold text-[#142C25]">
-                          {formatBDT(order.grandTotal)}
+                        <td className="whitespace-nowrap px-4 py-3 text-right align-top">
+                          <p className="font-semibold tabular-nums text-[#142C25]">
+                            {formatBDT(order.grandTotal)}
+                          </p>
+                          {(order.advancedPayment ?? 0) > 0 && (
+                            <div className="mt-0.5 space-y-0.5 text-[11px] tabular-nums">
+                              <p className="text-[#1F6B50]">
+                                Adv: {formatBDT(order.advancedPayment ?? 0)}
+                              </p>
+                              <p className="font-medium text-amber-700">
+                                Due: {formatBDT(Math.max(0, order.grandTotal - (order.advancedPayment ?? 0)))}
+                              </p>
+                            </div>
+                          )}
                         </td>
                         <td className="whitespace-nowrap px-4 py-3 align-top">
                           <button

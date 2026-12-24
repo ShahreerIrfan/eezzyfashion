@@ -9,6 +9,7 @@ import { logActivity } from "@/lib/activity";
 const createOrderSchema = z.object({
   orderDate: z.string().min(1),
   customerName: z.string().trim().min(1, "Customer name is required").max(150),
+  contactPerson: z.string().trim().max(150).nullable().optional(),
   phoneNumber: z.string().trim().min(1, "Phone number is required").max(40),
   deliveryAddress: z.string().trim().min(1, "Delivery address is required").max(500),
   notes: z.string().trim().max(1000).nullable().optional(),
@@ -16,6 +17,7 @@ const createOrderSchema = z.object({
   status: z.nativeEnum(OrderStatus).default(OrderStatus.PENDING),
   discount: z.number().min(0).default(0),
   deliveryCharge: z.number().min(0).default(0),
+  advancedPayment: z.number().min(0).default(0),
   items: z
     .array(
       z.object({
@@ -65,6 +67,7 @@ export async function GET(
           OR: [
             { orderNumber: { contains: search, mode: "insensitive" } },
             { customerName: { contains: search, mode: "insensitive" } },
+            { contactPerson: { contains: search, mode: "insensitive" } },
             { phoneNumber: { contains: search, mode: "insensitive" } },
             { deliveryAddress: { contains: search, mode: "insensitive" } },
           ],
@@ -94,6 +97,7 @@ export async function GET(
       subtotal: Number(o.subtotal),
       discount: Number(o.discount),
       deliveryCharge: Number(o.deliveryCharge),
+      advancedPayment: Number(o.advancedPayment),
       grandTotal: Number(o.grandTotal),
       items: o.items.map((item) => ({
         ...item,
@@ -166,6 +170,7 @@ export async function POST(
         sheetId,
         orderDate: new Date(parsed.data.orderDate),
         customerName: parsed.data.customerName,
+        contactPerson: parsed.data.contactPerson || null,
         phoneNumber: parsed.data.phoneNumber,
         deliveryAddress: parsed.data.deliveryAddress,
         notes: parsed.data.notes || null,
@@ -174,6 +179,7 @@ export async function POST(
         subtotal: totals.subtotal,
         discount: totals.discount,
         deliveryCharge: totals.deliveryCharge,
+        advancedPayment: parsed.data.advancedPayment,
         grandTotal: totals.grandTotal,
         createdById: authRes.user.id,
         updatedById: authRes.user.id,
@@ -229,6 +235,7 @@ export async function POST(
         subtotal: Number(order.subtotal),
         discount: Number(order.discount),
         deliveryCharge: Number(order.deliveryCharge),
+        advancedPayment: Number(order.advancedPayment),
         grandTotal: Number(order.grandTotal),
       },
     },
