@@ -3,7 +3,6 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { AppShell } from "@/components/AppShell";
 
-export const instant = false;
 
 export default async function AdminActivityPage() {
   const session = await auth();

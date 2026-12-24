@@ -3,7 +3,6 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { AnalyticsClient } from "@/components/AnalyticsClient";
 
-export const instant = false;
 
 export default async function AnalyticsPage() {
   const session = await auth();

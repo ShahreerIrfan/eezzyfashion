@@ -2,7 +2,6 @@ import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { AdminUsersClient } from "@/components/AdminUsersClient";
 
-export const instant = false;
 
 export default async function AdminUsersPage() {
   const session = await auth();

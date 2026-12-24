@@ -2,7 +2,6 @@ import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { AdminSheetsClient } from "@/components/AdminSheetsClient";
 
-export const instant = false;
 
 export default async function AdminSheetsPage() {
   const session = await auth();

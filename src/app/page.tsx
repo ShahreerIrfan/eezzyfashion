@@ -3,7 +3,6 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { OrdersDashboard } from "@/components/OrdersDashboard";
 
-export const instant = false;
 
 export default async function HomePage() {
   const session = await auth();
