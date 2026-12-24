@@ -10,6 +10,7 @@ import {
   Calendar,
   CheckSquare,
   Copy,
+  Edit2,
   ExternalLink,
   Hash,
   ListChecks,
@@ -22,6 +23,7 @@ import {
   Search,
   Trash2,
   Type,
+  Users,
   Banknote,
 } from "lucide-react";
 import { AppShell, NavUser } from "@/components/AppShell";
@@ -30,9 +32,11 @@ import {
   Badge,
   Button,
   ConfirmDialog,
+  Drawer,
   FieldLabel,
   Input,
   Skeleton,
+  Textarea,
   Toast,
   cn,
   getSheetAccent,
@@ -54,6 +58,15 @@ interface AttrRow {
   type: string;
   isRequired: boolean;
   showInTable: boolean;
+}
+
+interface UserAccessRow {
+  id: string;
+  name: string;
+  email: string;
+  role: "ADMIN" | "EDITOR";
+  isActive: boolean;
+  sheetMembers: Array<{ sheet: { id: string; name: string } }>;
 }
 
 const DEFAULT_FIELDS = [
@@ -102,7 +115,17 @@ function getFieldTypeMeta(type: string): FieldTypeOption {
   );
 }
 
+function getInitials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length >= 2) return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+  return name.slice(0, 2).toUpperCase();
+}
+
+const NAME_MAX = 80;
+const DESC_MAX = 300;
+
 export function AdminSheetsClient({ user }: { user: NavUser }) {
+  const isAdmin = user.role === "ADMIN";
   const [sheets, setSheets] = useState<SheetRow[]>([]);
   const [loadingSheets, setLoadingSheets] = useState(true);
   const [sheetsError, setSheetsError] = useState<string | null>(null);
@@ -128,10 +151,30 @@ export function AdminSheetsClient({ user }: { user: NavUser }) {
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
   const [archiveTarget, setArchiveTarget] = useState<SheetRow | null>(null);
   const [archiving, setArchiving] = useState(false);
+  const [deleteSheetTarget, setDeleteSheetTarget] = useState<SheetRow | null>(null);
+  const [deletingSheet, setDeletingSheet] = useState(false);
   const [deleteAttrTarget, setDeleteAttrTarget] = useState<AttrRow | null>(null);
   const [deletingAttr, setDeletingAttr] = useState(false);
-  const [toast, setToast] = useState<{ message: string; tone: "success" | "error" } | null>(null);
 
+  // Edit sheet drawer
+  const [editTarget, setEditTarget] = useState<SheetRow | null>(null);
+  const [editName, setEditName] = useState("");
+  const [editDesc, setEditDesc] = useState("");
+  const [editError, setEditError] = useState<string | null>(null);
+  const [savingEdit, setSavingEdit] = useState(false);
+  const editNameRef = useRef<HTMLInputElement>(null);
+
+  // Manage access drawer
+  const [accessTarget, setAccessTarget] = useState<SheetRow | null>(null);
+  const [allUsers, setAllUsers] = useState<UserAccessRow[]>([]);
+  const [loadingUsers, setLoadingUsers] = useState(false);
+  const [usersError, setUsersError] = useState<string | null>(null);
+  const [assignedEditorIds, setAssignedEditorIds] = useState<string[]>([]);
+  const [initialEditorIds, setInitialEditorIds] = useState<string[]>([]);
+  const [userSearch, setUserSearch] = useState("");
+  const [savingAccess, setSavingAccess] = useState(false);
+
+  const [toast, setToast] = useState<{ message: string; tone: "success" | "error" } | null>(null);
   const attrInputRef = useRef<HTMLInputElement>(null);
 
   function notify(message: string, tone: "success" | "error" = "success") {
@@ -217,9 +260,7 @@ export function AdminSheetsClient({ user }: { user: NavUser }) {
 
   useEffect(() => {
     let active = true;
-    if (!selectedSheetId) {
-      return;
-    }
+    if (!selectedSheetId) return;
     (async () => {
       try {
         const res = await fetch(`/api/sheets/${selectedSheetId}/attributes`);
@@ -254,6 +295,13 @@ export function AdminSheetsClient({ user }: { user: NavUser }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [openMenuId]);
 
+  useEffect(() => {
+    if (editTarget) {
+      const id = requestAnimationFrame(() => editNameRef.current?.focus());
+      return () => cancelAnimationFrame(id);
+    }
+  }, [editTarget]);
+
   const activeCount = useMemo(
     () => sheets.filter((s) => !s.isArchived).length,
     [sheets]
@@ -279,6 +327,23 @@ export function AdminSheetsClient({ user }: { user: NavUser }) {
   const selectedSheet = useMemo(
     () => sheets.find((s) => s.id === selectedSheetId) ?? null,
     [sheets, selectedSheetId]
+  );
+
+  const editorUsers = useMemo(() => {
+    const q = userSearch.trim().toLowerCase();
+    return allUsers.filter((u) => {
+      if (u.role !== "EDITOR") return false;
+      if (!q) return true;
+      return (
+        u.name.toLowerCase().includes(q) ||
+        u.email.toLowerCase().includes(q)
+      );
+    });
+  }, [allUsers, userSearch]);
+
+  const adminUsers = useMemo(
+    () => allUsers.filter((u) => u.role === "ADMIN"),
+    [allUsers]
   );
 
   function handleSelectSheet(sheet: SheetRow) {
@@ -308,6 +373,186 @@ export function AdminSheetsClient({ user }: { user: NavUser }) {
     setMobileShowDetail(true);
     notify(`Created "${created.name}"`, "success");
     setTimeout(() => attrInputRef.current?.focus(), 200);
+  }
+
+  function openEditSheet(sheet: SheetRow) {
+    setOpenMenuId(null);
+    setEditTarget(sheet);
+    setEditName(sheet.name);
+    setEditDesc(sheet.description || "");
+    setEditError(null);
+  }
+
+  async function handleSaveEdit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!editTarget) return;
+    const trimmedName = editName.trim();
+    const trimmedDesc = editDesc.trim();
+
+    if (!trimmedName) {
+      setEditError("Enter a sheet name.");
+      editNameRef.current?.focus();
+      return;
+    }
+    if (trimmedName.length > NAME_MAX) {
+      setEditError(`Sheet name must be ${NAME_MAX} characters or fewer.`);
+      return;
+    }
+    if (trimmedDesc.length > DESC_MAX) {
+      setEditError(`Description must be ${DESC_MAX} characters or fewer.`);
+      return;
+    }
+
+    setEditError(null);
+    setSavingEdit(true);
+    try {
+      const res = await fetch(`/api/sheets/${editTarget.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: trimmedName,
+          description: trimmedDesc || null,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setEditError(data.error || "Could not update sheet.");
+        return;
+      }
+      setSheets((prev) =>
+        prev.map((s) =>
+          s.id === editTarget.id
+            ? { ...s, name: trimmedName, description: trimmedDesc || null }
+            : s
+        )
+      );
+      notify(`Updated "${trimmedName}"`, "success");
+      setEditTarget(null);
+    } catch {
+      setEditError("Network error while updating sheet.");
+    } finally {
+      setSavingEdit(false);
+    }
+  }
+
+  async function handleConfirmDeleteSheet() {
+    if (!deleteSheetTarget) return;
+    setDeletingSheet(true);
+    try {
+      const res = await fetch(`/api/sheets/${deleteSheetTarget.id}`, {
+        method: "DELETE",
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        notify(data.error || "Could not delete sheet", "error");
+        return;
+      }
+      const deletedId = deleteSheetTarget.id;
+      const deletedName = deleteSheetTarget.name;
+      setSheets((prev) => {
+        const next = prev.filter((s) => s.id !== deletedId);
+        if (selectedSheetId === deletedId) {
+          const fallback = next.find((s) => !s.isArchived) ?? next[0] ?? null;
+          setSelectedSheetId(fallback?.id ?? null);
+          setMobileShowDetail(false);
+        }
+        return next;
+      });
+      notify(`Deleted "${deletedName}"`, "success");
+      setDeleteSheetTarget(null);
+    } catch {
+      notify("Network error while deleting sheet", "error");
+    } finally {
+      setDeletingSheet(false);
+    }
+  }
+
+  async function openManageAccess(sheet: SheetRow) {
+    setOpenMenuId(null);
+    setAccessTarget(sheet);
+    setUserSearch("");
+    setUsersError(null);
+    setLoadingUsers(true);
+    try {
+      const res = await fetch("/api/users");
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        setUsersError(data.error || "Could not load users.");
+        setAllUsers([]);
+        return;
+      }
+      const data = await res.json();
+      const list: UserAccessRow[] = data.users || [];
+      setAllUsers(list);
+      const assigned = list
+        .filter(
+          (u) =>
+            u.role === "EDITOR" &&
+            u.sheetMembers.some((m) => m.sheet.id === sheet.id)
+        )
+        .map((u) => u.id);
+      setAssignedEditorIds(assigned);
+      setInitialEditorIds(assigned);
+    } catch {
+      setUsersError("Network error while loading users.");
+    } finally {
+      setLoadingUsers(false);
+    }
+  }
+
+  async function handleSaveAccess() {
+    if (!accessTarget) return;
+    const sheetId = accessTarget.id;
+    const initialSet = new Set(initialEditorIds);
+    const nextSet = new Set(assignedEditorIds);
+
+    const changedEditors = allUsers.filter(
+      (u) =>
+        u.role === "EDITOR" &&
+        initialSet.has(u.id) !== nextSet.has(u.id)
+    );
+
+    if (changedEditors.length === 0) {
+      setAccessTarget(null);
+      return;
+    }
+
+    setSavingAccess(true);
+    try {
+      for (const editor of changedEditors) {
+        const currentSheetIds = editor.sheetMembers
+          .map((m) => m.sheet.id)
+          .filter((id) => id !== sheetId);
+        if (nextSet.has(editor.id)) {
+          currentSheetIds.push(sheetId);
+        }
+
+        const res = await fetch(`/api/users/${editor.id}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ sheetIds: currentSheetIds }),
+        });
+        if (!res.ok) {
+          const data = await res.json().catch(() => ({}));
+          setUsersError(data.error || `Failed to update access for ${editor.name}.`);
+          return;
+        }
+      }
+
+      setSheets((prev) =>
+        prev.map((s) =>
+          s.id === sheetId
+            ? { ...s, _count: { ...s._count, members: nextSet.size } }
+            : s
+        )
+      );
+      notify(`Updated access for "${accessTarget.name}"`, "success");
+      setAccessTarget(null);
+    } catch {
+      setUsersError("Network error while saving access.");
+    } finally {
+      setSavingAccess(false);
+    }
   }
 
   async function handleDuplicate(sheet: SheetRow) {
@@ -430,16 +675,18 @@ export function AdminSheetsClient({ user }: { user: NavUser }) {
     <AppShell
       user={user}
       title="Sheets & Fields"
-      subtitle="Manage order sheets and their custom fields"
+      subtitle="Manage order sheets, user access, and custom fields"
       headerRight={
-        <Button
-          variant="primary"
-          size="sm"
-          leftIcon={<Plus className="h-4 w-4" />}
-          onClick={() => setCreateOpen(true)}
-        >
-          New sheet
-        </Button>
+        isAdmin ? (
+          <Button
+            variant="primary"
+            size="sm"
+            leftIcon={<Plus className="h-4 w-4" />}
+            onClick={() => setCreateOpen(true)}
+          >
+            New sheet
+          </Button>
+        ) : null
       }
     >
       <Toast
@@ -448,14 +695,14 @@ export function AdminSheetsClient({ user }: { user: NavUser }) {
         onDismiss={() => setToast(null)}
       />
 
-      {/* Master-Detail Workspace */}
+      {/* Full-Width Master-Detail Workspace */}
       <div className="overflow-hidden rounded-xl border border-line bg-surface shadow-[0_1px_2px_rgba(16,38,31,0.04)]">
-        <div className="grid min-h-[640px] grid-cols-1 lg:grid-cols-12">
+        <div className="grid min-h-[calc(100vh-120px)] grid-cols-1 lg:grid-cols-12">
           {/* LEFT: Master Sheet List */}
           <section
             aria-label="Sheet list"
             className={cn(
-              "flex flex-col border-b border-line bg-surface-tint/40 lg:col-span-5 lg:border-b-0 lg:border-r xl:col-span-4",
+              "flex flex-col border-b border-line bg-surface-tint/40 lg:col-span-4 lg:border-b-0 lg:border-r xl:col-span-3",
               mobileShowDetail ? "hidden lg:flex" : "flex"
             )}
           >
@@ -573,7 +820,7 @@ export function AdminSheetsClient({ user }: { user: NavUser }) {
                     >
                       Clear search
                     </Button>
-                  ) : tab === "active" ? (
+                  ) : tab === "active" && isAdmin ? (
                     <Button
                       variant="primary"
                       size="xs"
@@ -671,7 +918,7 @@ export function AdminSheetsClient({ user }: { user: NavUser }) {
                             />
                             <div
                               role="menu"
-                              className="animate-scale-in absolute right-0 z-20 mt-1 w-44 rounded-lg border border-line bg-surface p-1 shadow-[var(--shadow-elevated)]"
+                              className="animate-scale-in absolute right-0 z-20 mt-1 w-48 rounded-lg border border-line bg-surface p-1 shadow-[var(--shadow-elevated)]"
                             >
                               <Link
                                 href={`/?sheetId=${s.id}`}
@@ -682,42 +929,76 @@ export function AdminSheetsClient({ user }: { user: NavUser }) {
                                 <ExternalLink className="h-3.5 w-3.5 text-ink-subtle" />
                                 Open orders
                               </Link>
-                              <button
-                                type="button"
-                                role="menuitem"
-                                onClick={() => handleDuplicate(s)}
-                                className="flex w-full cursor-pointer items-center gap-2 rounded-md px-2.5 py-2 text-xs font-medium text-ink transition hover:bg-surface-tint"
-                              >
-                                <Copy className="h-3.5 w-3.5 text-ink-subtle" />
-                                Duplicate
-                              </button>
-                              <div className="my-1 border-t border-line-soft" />
-                              <button
-                                type="button"
-                                role="menuitem"
-                                onClick={() => {
-                                  setOpenMenuId(null);
-                                  setArchiveTarget(s);
-                                }}
-                                className={cn(
-                                  "flex w-full cursor-pointer items-center gap-2 rounded-md px-2.5 py-2 text-xs font-medium transition",
-                                  s.isArchived
-                                    ? "text-brand hover:bg-brand-soft"
-                                    : "text-amber-ink hover:bg-amber-soft"
-                                )}
-                              >
-                                {s.isArchived ? (
-                                  <>
-                                    <ArchiveRestore className="h-3.5 w-3.5" />
-                                    Restore sheet
-                                  </>
-                                ) : (
-                                  <>
-                                    <Archive className="h-3.5 w-3.5" />
-                                    Archive sheet
-                                  </>
-                                )}
-                              </button>
+                              {isAdmin && (
+                                <>
+                                  <button
+                                    type="button"
+                                    role="menuitem"
+                                    onClick={() => openManageAccess(s)}
+                                    className="flex w-full cursor-pointer items-center gap-2 rounded-md px-2.5 py-2 text-xs font-medium text-ink transition hover:bg-surface-tint"
+                                  >
+                                    <Users className="h-3.5 w-3.5 text-ink-subtle" />
+                                    Manage access
+                                  </button>
+                                  <button
+                                    type="button"
+                                    role="menuitem"
+                                    onClick={() => openEditSheet(s)}
+                                    className="flex w-full cursor-pointer items-center gap-2 rounded-md px-2.5 py-2 text-xs font-medium text-ink transition hover:bg-surface-tint"
+                                  >
+                                    <Edit2 className="h-3.5 w-3.5 text-ink-subtle" />
+                                    Edit sheet
+                                  </button>
+                                  <button
+                                    type="button"
+                                    role="menuitem"
+                                    onClick={() => handleDuplicate(s)}
+                                    className="flex w-full cursor-pointer items-center gap-2 rounded-md px-2.5 py-2 text-xs font-medium text-ink transition hover:bg-surface-tint"
+                                  >
+                                    <Copy className="h-3.5 w-3.5 text-ink-subtle" />
+                                    Duplicate
+                                  </button>
+                                  <div className="my-1 border-t border-line-soft" />
+                                  <button
+                                    type="button"
+                                    role="menuitem"
+                                    onClick={() => {
+                                      setOpenMenuId(null);
+                                      setArchiveTarget(s);
+                                    }}
+                                    className={cn(
+                                      "flex w-full cursor-pointer items-center gap-2 rounded-md px-2.5 py-2 text-xs font-medium transition",
+                                      s.isArchived
+                                        ? "text-brand hover:bg-brand-soft"
+                                        : "text-amber-ink hover:bg-amber-soft"
+                                    )}
+                                  >
+                                    {s.isArchived ? (
+                                      <>
+                                        <ArchiveRestore className="h-3.5 w-3.5" />
+                                        Restore sheet
+                                      </>
+                                    ) : (
+                                      <>
+                                        <Archive className="h-3.5 w-3.5" />
+                                        Archive sheet
+                                      </>
+                                    )}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    role="menuitem"
+                                    onClick={() => {
+                                      setOpenMenuId(null);
+                                      setDeleteSheetTarget(s);
+                                    }}
+                                    className="flex w-full cursor-pointer items-center gap-2 rounded-md px-2.5 py-2 text-xs font-medium text-danger-ink transition hover:bg-danger-soft"
+                                  >
+                                    <Trash2 className="h-3.5 w-3.5" />
+                                    Delete sheet
+                                  </button>
+                                </>
+                              )}
                             </div>
                           </>
                         )}
@@ -733,7 +1014,7 @@ export function AdminSheetsClient({ user }: { user: NavUser }) {
           <section
             aria-label="Sheet details"
             className={cn(
-              "flex flex-col bg-surface lg:col-span-7 xl:col-span-8",
+              "flex flex-col bg-surface lg:col-span-8 xl:col-span-9",
               mobileShowDetail ? "flex" : "hidden lg:flex"
             )}
           >
@@ -741,7 +1022,7 @@ export function AdminSheetsClient({ user }: { user: NavUser }) {
               <div className="flex flex-1 flex-col items-center justify-center px-6 py-16 text-center">
                 <p className="text-sm font-semibold text-ink">No sheet selected</p>
                 <p className="mt-1 text-xs text-ink-muted">
-                  Select a sheet from the list to configure its fields.
+                  Select a sheet from the list to manage its access and fields.
                 </p>
               </div>
             ) : (
@@ -759,7 +1040,7 @@ export function AdminSheetsClient({ user }: { user: NavUser }) {
                 </div>
 
                 {/* Sheet Detail Header */}
-                <div className="flex flex-col gap-4 border-b border-line px-6 py-5 sm:flex-row sm:items-start sm:justify-between">
+                <div className="flex flex-col gap-4 border-b border-line px-6 py-5 xl:flex-row xl:items-start xl:justify-between">
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2.5">
                       <span
@@ -796,10 +1077,39 @@ export function AdminSheetsClient({ user }: { user: NavUser }) {
                     </p>
                   </div>
 
-                  <div className="flex shrink-0 items-center gap-2">
+                  {/* Header Actions */}
+                  <div className="flex shrink-0 flex-wrap items-center gap-2">
+                    {isAdmin && (
+                      <>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          leftIcon={<Users className="h-3.5 w-3.5" />}
+                          onClick={() => openManageAccess(selectedSheet)}
+                        >
+                          Manage access
+                        </Button>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          leftIcon={<Edit2 className="h-3.5 w-3.5" />}
+                          onClick={() => openEditSheet(selectedSheet)}
+                        >
+                          Edit
+                        </Button>
+                        <Button
+                          variant="dangerSoft"
+                          size="sm"
+                          leftIcon={<Trash2 className="h-3.5 w-3.5" />}
+                          onClick={() => setDeleteSheetTarget(selectedSheet)}
+                        >
+                          Delete
+                        </Button>
+                      </>
+                    )}
                     <Link
                       href={`/?sheetId=${selectedSheet.id}`}
-                      className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-line-strong bg-surface px-3.5 text-xs font-semibold text-ink transition hover:border-brand/50 hover:bg-surface-tint hover:text-brand"
+                      className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-line-strong bg-surface px-3 text-xs font-semibold text-ink transition hover:border-brand/50 hover:bg-surface-tint hover:text-brand"
                     >
                       Open orders
                       <ExternalLink className="h-3.5 w-3.5" />
@@ -831,7 +1141,7 @@ export function AdminSheetsClient({ user }: { user: NavUser }) {
 
                   {/* Custom Fields Table */}
                   <div className="py-5">
-                    <div className="mb-3 flex items-baseline justify-between">
+                    <div className="mb-3 flex items-baseline justify-between gap-2">
                       <div>
                         <h3 className="text-sm font-semibold text-ink">
                           Custom fields
@@ -1036,6 +1346,253 @@ export function AdminSheetsClient({ user }: { user: NavUser }) {
         onCreated={handleCreatedSheet}
       />
 
+      {/* Edit Sheet Drawer (Admin only) */}
+      <Drawer
+        open={Boolean(editTarget)}
+        onClose={() => !savingEdit && setEditTarget(null)}
+        title="Edit sheet"
+        description={editTarget ? `Update name and description for ${editTarget.name}.` : undefined}
+        widthClass="max-w-md"
+        footer={
+          <div className="flex items-center justify-end gap-2.5">
+            <Button
+              variant="outline"
+              size="md"
+              onClick={() => setEditTarget(null)}
+              disabled={savingEdit}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="submit"
+              form="edit-sheet-form"
+              variant="primary"
+              size="md"
+              loading={savingEdit}
+            >
+              {savingEdit ? "Saving..." : "Save changes"}
+            </Button>
+          </div>
+        }
+      >
+        <form id="edit-sheet-form" onSubmit={handleSaveEdit} className="space-y-5" noValidate>
+          {editError && (
+            <div
+              role="alert"
+              className="rounded-lg border border-danger-border bg-danger-soft px-3.5 py-2.5 text-xs font-medium text-danger-ink"
+            >
+              {editError}
+            </div>
+          )}
+
+          <div>
+            <div className="mb-1.5 flex items-baseline justify-between">
+              <FieldLabel htmlFor="edit-sheet-name" required className="mb-0">
+                Sheet name
+              </FieldLabel>
+              <span className="text-[11px] tabular-nums text-ink-subtle">
+                {editName.length}/{NAME_MAX}
+              </span>
+            </div>
+            <input
+              ref={editNameRef}
+              id="edit-sheet-name"
+              type="text"
+              maxLength={NAME_MAX}
+              value={editName}
+              onChange={(e) => {
+                setEditName(e.target.value);
+                if (editError) setEditError(null);
+              }}
+              className="h-11 w-full rounded-lg border border-line-strong bg-surface px-3.5 text-sm font-medium text-ink focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20"
+            />
+          </div>
+
+          <div>
+            <div className="mb-1.5 flex items-baseline justify-between">
+              <FieldLabel htmlFor="edit-sheet-desc" className="mb-0">
+                Description
+              </FieldLabel>
+              <span className="text-[11px] tabular-nums text-ink-subtle">
+                {editDesc.length}/{DESC_MAX}
+              </span>
+            </div>
+            <Textarea
+              id="edit-sheet-desc"
+              rows={3}
+              maxLength={DESC_MAX}
+              value={editDesc}
+              onChange={(e) => setEditDesc(e.target.value)}
+              placeholder="Optional description"
+            />
+          </div>
+        </form>
+      </Drawer>
+
+      {/* Manage Sheet Access Drawer (Admin only) */}
+      <Drawer
+        open={Boolean(accessTarget)}
+        onClose={() => !savingAccess && setAccessTarget(null)}
+        title="Manage access"
+        description={
+          accessTarget
+            ? `Choose which editors can view and manage orders in ${accessTarget.name}.`
+            : undefined
+        }
+        widthClass="max-w-md"
+        footer={
+          <div className="flex items-center justify-end gap-2.5">
+            <Button
+              variant="outline"
+              size="md"
+              onClick={() => setAccessTarget(null)}
+              disabled={savingAccess}
+            >
+              Cancel
+            </Button>
+            <Button
+              variant="primary"
+              size="md"
+              onClick={handleSaveAccess}
+              loading={savingAccess}
+              disabled={loadingUsers}
+            >
+              {savingAccess ? "Saving..." : "Save access"}
+            </Button>
+          </div>
+        }
+      >
+        <div className="space-y-5">
+          {usersError && (
+            <div
+              role="alert"
+              className="rounded-lg border border-danger-border bg-danger-soft px-3.5 py-2.5 text-xs font-medium text-danger-ink"
+            >
+              {usersError}
+            </div>
+          )}
+
+          {loadingUsers ? (
+            <div className="space-y-3">
+              {Array.from({ length: 4 }).map((_, i) => (
+                <Skeleton key={i} className="h-12 w-full rounded-lg" />
+              ))}
+            </div>
+          ) : (
+            <>
+              {/* Editors */}
+              <div className="space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <p className="text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
+                    Editors ({assignedEditorIds.length} assigned)
+                  </p>
+                </div>
+
+                <div className="relative">
+                  <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink-subtle" />
+                  <input
+                    type="text"
+                    value={userSearch}
+                    onChange={(e) => setUserSearch(e.target.value)}
+                    placeholder="Search editors..."
+                    aria-label="Search editors"
+                    className="h-9 w-full rounded-lg border border-line bg-surface-tint/60 pl-8 pr-3 text-xs text-ink placeholder:text-ink-subtle focus:border-brand focus:bg-surface focus:outline-none focus:ring-2 focus:ring-brand/15"
+                  />
+                </div>
+
+                <div className="max-h-72 divide-y divide-line-soft overflow-y-auto rounded-lg border border-line bg-surface">
+                  {editorUsers.length === 0 ? (
+                    <p className="px-4 py-6 text-center text-xs text-ink-muted">
+                      {allUsers.some((u) => u.role === "EDITOR")
+                        ? `No editors match "${userSearch}".`
+                        : "No editor accounts yet. Create one in Users & Roles."}
+                    </p>
+                  ) : (
+                    editorUsers.map((editor) => {
+                      const checked = assignedEditorIds.includes(editor.id);
+                      return (
+                        <label
+                          key={editor.id}
+                          className={cn(
+                            "flex cursor-pointer items-center justify-between gap-3 px-3.5 py-3 transition",
+                            checked ? "bg-brand-soft/45" : "hover:bg-surface-tint"
+                          )}
+                        >
+                          <div className="flex min-w-0 items-center gap-3">
+                            <input
+                              type="checkbox"
+                              checked={checked}
+                              onChange={(e) =>
+                                setAssignedEditorIds((prev) =>
+                                  e.target.checked
+                                    ? [...prev, editor.id]
+                                    : prev.filter((id) => id !== editor.id)
+                                )
+                              }
+                              className="h-4 w-4 shrink-0 rounded accent-brand"
+                            />
+                            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-surface-sunken text-xs font-bold text-ink-soft">
+                              {getInitials(editor.name)}
+                            </div>
+                            <div className="min-w-0">
+                              <p className="truncate text-sm font-medium text-ink">
+                                {editor.name}
+                              </p>
+                              <p className="truncate text-xs text-ink-muted">
+                                {editor.email}
+                              </p>
+                            </div>
+                          </div>
+                          {!editor.isActive && (
+                            <span className="shrink-0 rounded border border-danger-border bg-danger-soft px-1.5 py-0.5 text-[10px] font-medium text-danger-ink">
+                              Disabled
+                            </span>
+                          )}
+                        </label>
+                      );
+                    })
+                  )}
+                </div>
+              </div>
+
+              {/* Admins note */}
+              {adminUsers.length > 0 && (
+                <div className="border-t border-line-soft pt-4">
+                  <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
+                    Admins (always have access)
+                  </p>
+                  <div className="space-y-2">
+                    {adminUsers.map((admin) => (
+                      <div
+                        key={admin.id}
+                        className="flex items-center justify-between rounded-lg border border-line-soft bg-surface-tint/60 px-3 py-2"
+                      >
+                        <div className="flex min-w-0 items-center gap-2.5">
+                          <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand-soft text-[11px] font-bold text-brand">
+                            {getInitials(admin.name)}
+                          </div>
+                          <div className="min-w-0">
+                            <p className="truncate text-xs font-semibold text-ink">
+                              {admin.name}
+                            </p>
+                            <p className="truncate text-[11px] text-ink-muted">
+                              {admin.email}
+                            </p>
+                          </div>
+                        </div>
+                        <Badge variant="brand" pill={false}>
+                          Admin
+                        </Badge>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </>
+          )}
+        </div>
+      </Drawer>
+
       {/* Archive / Restore Confirmation */}
       <ConfirmDialog
         open={Boolean(archiveTarget)}
@@ -1055,6 +1612,22 @@ export function AdminSheetsClient({ user }: { user: NavUser }) {
               Archive <strong>{archiveTarget?.name}</strong>? Existing orders stay preserved, and you can restore the sheet anytime.
             </>
           )
+        }
+      />
+
+      {/* Delete Sheet Confirmation (Admin only) */}
+      <ConfirmDialog
+        open={Boolean(deleteSheetTarget)}
+        onClose={() => setDeleteSheetTarget(null)}
+        onConfirm={handleConfirmDeleteSheet}
+        loading={deletingSheet}
+        tone="danger"
+        title="Delete sheet?"
+        confirmLabel="Delete sheet"
+        message={
+          <>
+            Delete <strong>{deleteSheetTarget?.name}</strong>? It will be removed from the sheet list for all users.
+          </>
         }
       />
 
