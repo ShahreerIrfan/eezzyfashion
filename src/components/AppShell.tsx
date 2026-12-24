@@ -41,7 +41,6 @@ export function AppShell({ user, title, headerRight, children }: AppShellProps) 
   const [profileOpen, setProfileOpen] = useState(false);
 
   const navItems = [
-    { href: "/", label: "Orders", icon: LayoutDashboard, adminOnly: false },
     { href: "/products", label: "Products", icon: Package, adminOnly: false },
     { href: "/analytics", label: "Analytics", icon: BarChart3, adminOnly: false },
     { href: "/admin/sheets", label: "Sheets & Fields", icon: Settings, adminOnly: true },

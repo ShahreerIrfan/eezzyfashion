@@ -102,14 +102,17 @@ export function AdminSheetsClient({ user }: { user: NavUser }) {
             {sheets.map((s) => (
               <div key={s.id} className="flex items-center justify-between px-5 py-3.5">
                 <div>
-                  <p className="font-medium text-[#142C25]">
-                    {s.name}{" "}
-                    {s.isArchived && (
+                  <a
+                    href={`/?sheetId=${s.id}`}
+                    className="font-medium text-[#1F6B50] hover:underline"
+                  >
+                    {s.name}
+                  </a>{" "}
+                  {s.isArchived && (
                       <span className="ml-1.5 rounded bg-gray-100 px-1.5 py-0.5 text-[10px] text-gray-600">
                         Archived
                       </span>
                     )}
-                  </p>
                   <p className="text-xs text-[#64748B]">
                     {s._count.orders} orders • {s._count.members} editors
                   </p>
