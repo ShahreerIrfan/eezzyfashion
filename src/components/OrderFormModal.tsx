@@ -535,7 +535,7 @@ export function OrderFormModal({
             {/* Pricing Summary */}
             <div className="mt-4 grid grid-cols-1 gap-3 border-t border-[#E5E9E7] pt-3 sm:grid-cols-3">
               <div>
-                <label className="mb-1 block text-xs text-[#64748B]">Discount (৳)</label>
+                <label className="mb-1 block text-xs text-[#64748B]">Custom Price (৳)</label>
                 <input
                   type="number"
                   min={0}
