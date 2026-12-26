@@ -718,7 +718,7 @@ export function OrdersDashboard({ user, initialSheets }: OrdersDashboardProps) {
               <thead>
                 <tr className="border-b border-line bg-surface-tint text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
                   <th className="px-5 py-3">Order ID</th>
-                  <th className="px-4 py-3">Customer & delivery</th>
+                  <th className="px-4 py-3">Customer</th>
                   <th className="px-4 py-3">Ordered items</th>
                   <th className="px-4 py-3 text-right">Price</th>
                   <th className="px-4 py-3">Status</th>
@@ -750,7 +750,7 @@ export function OrdersDashboard({ user, initialSheets }: OrdersDashboardProps) {
                         key={order.id}
                         className="transition-colors hover:bg-surface-tint/70"
                       >
-                        <td className="whitespace-nowrap px-5 py-3.5 align-top">
+                        <td className="whitespace-nowrap px-5 py-3 align-middle">
                           <button
                             type="button"
                             onClick={() => setViewingOrder(order)}
@@ -758,32 +758,19 @@ export function OrdersDashboard({ user, initialSheets }: OrdersDashboardProps) {
                           >
                             {order.orderNumber}
                           </button>
-                          <p className="mt-1.5 text-[11px] tabular-nums text-ink-subtle">
+                          <p className="mt-1 text-[11px] tabular-nums text-ink-subtle">
                             {order.orderDate.slice(0, 10)}
                           </p>
                         </td>
 
-                        <td className="max-w-xs px-4 py-3.5 align-top">
-                          <p className="font-semibold text-ink">{order.customerName}</p>
-                          {order.contactPerson && (
-                            <p className="mt-0.5 text-xs font-medium text-brand">
-                              Contact: {order.contactPerson}
-                            </p>
-                          )}
-                          <p className="mt-0.5 text-xs tabular-nums text-ink-muted">
+                        <td className="max-w-[240px] px-4 py-3 align-middle">
+                          <p className="truncate font-semibold text-ink">{order.customerName}</p>
+                          <p className="mt-0.5 truncate text-xs tabular-nums text-ink-muted">
                             {order.phoneNumber}
                           </p>
-                          <p className="mt-0.5 text-xs text-ink-muted">
-                            {order.deliveryAddress}
-                          </p>
-                          {order.notes && (
-                            <p className="mt-1.5 inline-block max-w-full rounded border border-line-soft bg-surface-tint px-2 py-0.5 text-[11px] text-ink-muted">
-                              Note: {order.notes}
-                            </p>
-                          )}
                         </td>
 
-                        <td className="max-w-sm px-4 py-3.5 align-top">
+                        <td className="max-w-sm px-4 py-3 align-middle">
                           <div className="flex flex-wrap gap-1.5">
                             {order.items.map((item, idx) => (
                               <span
@@ -794,28 +781,20 @@ export function OrdersDashboard({ user, initialSheets }: OrdersDashboardProps) {
                               </span>
                             ))}
                           </div>
-                          {order.feedback && (
-                            <p className="mt-1.5 text-xs italic text-ink-muted">
-                              &ldquo;{order.feedback}&rdquo;
-                            </p>
-                          )}
                         </td>
 
-                        <td className="whitespace-nowrap px-4 py-3.5 text-right align-top">
+                        <td className="whitespace-nowrap px-4 py-3 text-right align-middle">
                           <p className="font-semibold tabular-nums text-ink">
                             {formatBDT(order.grandTotal)}
                           </p>
                           {adv > 0 && (
-                            <div className="mt-1 space-y-0.5 text-[11px] tabular-nums">
-                              <p className="text-emerald-ink">Adv: {formatBDT(adv)}</p>
-                              <p className="font-semibold text-amber-ink">
-                                Due: {formatBDT(due)}
-                              </p>
-                            </div>
+                            <p className="mt-0.5 text-[11px] font-medium tabular-nums text-amber-ink">
+                              Due: {formatBDT(due)}
+                            </p>
                           )}
                         </td>
 
-                        <td className="whitespace-nowrap px-4 py-3.5 align-top">
+                        <td className="whitespace-nowrap px-4 py-3 align-middle">
                           <button
                             type="button"
                             onClick={() => handleToggleStatus(order)}
@@ -836,7 +815,7 @@ export function OrdersDashboard({ user, initialSheets }: OrdersDashboardProps) {
                           </button>
                         </td>
 
-                        <td className="whitespace-nowrap px-5 py-3.5 text-right align-top">
+                        <td className="whitespace-nowrap px-5 py-3 text-right align-middle">
                           <div className="inline-flex items-center gap-1.5">
                             <button
                               type="button"
