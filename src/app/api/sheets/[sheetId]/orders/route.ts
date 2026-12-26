@@ -18,6 +18,8 @@ const createOrderSchema = z.object({
   discount: z.number().min(0).default(0),
   deliveryCharge: z.number().min(0).default(0),
   advancedPayment: z.number().min(0).default(0),
+  commissionName: z.string().trim().max(150).nullable().optional(),
+  commissionAmount: z.number().min(0).default(0),
   items: z
     .array(
       z.object({
@@ -98,6 +100,8 @@ export async function GET(
       discount: Number(o.discount),
       deliveryCharge: Number(o.deliveryCharge),
       advancedPayment: Number(o.advancedPayment),
+      commissionName: o.commissionName,
+      commissionAmount: Number(o.commissionAmount),
       grandTotal: Number(o.grandTotal),
       items: o.items.map((item) => ({
         ...item,
@@ -180,6 +184,8 @@ export async function POST(
         discount: totals.discount,
         deliveryCharge: totals.deliveryCharge,
         advancedPayment: parsed.data.advancedPayment,
+        commissionName: parsed.data.commissionName || null,
+        commissionAmount: parsed.data.commissionAmount,
         grandTotal: totals.grandTotal,
         createdById: authRes.user.id,
         updatedById: authRes.user.id,
@@ -236,6 +242,8 @@ export async function POST(
         discount: Number(order.discount),
         deliveryCharge: Number(order.deliveryCharge),
         advancedPayment: Number(order.advancedPayment),
+        commissionName: order.commissionName,
+        commissionAmount: Number(order.commissionAmount),
         grandTotal: Number(order.grandTotal),
       },
     },

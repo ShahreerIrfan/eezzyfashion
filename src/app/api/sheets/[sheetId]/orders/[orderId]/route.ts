@@ -18,6 +18,8 @@ const updateOrderSchema = z.object({
   discount: z.number().min(0).optional(),
   deliveryCharge: z.number().min(0).optional(),
   advancedPayment: z.number().min(0).optional(),
+  commissionName: z.string().trim().max(150).nullable().optional(),
+  commissionAmount: z.number().min(0).optional(),
   isArchived: z.boolean().optional(),
   items: z
     .array(
@@ -61,6 +63,8 @@ export async function GET(
       discount: Number(order.discount),
       deliveryCharge: Number(order.deliveryCharge),
       advancedPayment: Number(order.advancedPayment),
+      commissionName: order.commissionName,
+      commissionAmount: Number(order.commissionAmount),
       grandTotal: Number(order.grandTotal),
       items: order.items.map((item) => ({
         ...item,
@@ -210,6 +214,8 @@ export async function PATCH(
       discount: Number(updated.discount),
       deliveryCharge: Number(updated.deliveryCharge),
       advancedPayment: Number(updated.advancedPayment),
+      commissionName: updated.commissionName,
+      commissionAmount: Number(updated.commissionAmount),
       grandTotal: Number(updated.grandTotal),
     },
   });

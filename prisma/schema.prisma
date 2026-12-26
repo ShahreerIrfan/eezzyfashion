@@ -144,9 +144,11 @@ model Order {
   status          OrderStatus @default(PENDING)
   subtotal        Decimal     @db.Decimal(12, 2)
   discount        Decimal     @default(0) @db.Decimal(12, 2)
-  deliveryCharge  Decimal     @default(0) @db.Decimal(12, 2)
-  advancedPayment Decimal     @default(0) @db.Decimal(12, 2)
-  grandTotal      Decimal     @db.Decimal(12, 2)
+  deliveryCharge   Decimal     @default(0) @db.Decimal(12, 2)
+  advancedPayment  Decimal     @default(0) @db.Decimal(12, 2)
+  commissionName   String?
+  commissionAmount Decimal     @default(0) @db.Decimal(12, 2)
+  grandTotal       Decimal     @db.Decimal(12, 2)
   createdById     String?
   updatedById     String?
   isArchived      Boolean     @default(false)

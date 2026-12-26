@@ -63,6 +63,8 @@ export async function GET(
       Discount: Number(o.discount),
       "Delivery Charge": Number(o.deliveryCharge),
       "Advanced Payment": Number(o.advancedPayment),
+      "Commission Person": o.commissionName || "",
+      "Commission Amount": Number(o.commissionAmount),
       "Grand Total": Number(o.grandTotal),
       "Due Amount": Math.max(0, Number(o.grandTotal) - Number(o.advancedPayment)),
       Status: o.status,

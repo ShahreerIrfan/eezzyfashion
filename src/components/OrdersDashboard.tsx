@@ -434,6 +434,23 @@ export function OrdersDashboard({ user, initialSheets }: OrdersDashboardProps) {
             )}
           </section>
 
+          {/* Commission */}
+          {(viewingOrder.commissionName || (viewingOrder.commissionAmount ?? 0) > 0) && (
+            <section className="flex items-center justify-between gap-4 rounded-xl border border-line bg-surface-tint/60 px-4 py-3 text-sm">
+              <div>
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
+                  Commission
+                </p>
+                <p className="mt-0.5 font-medium text-ink">
+                  {viewingOrder.commissionName || "—"}
+                </p>
+              </div>
+              <p className="text-base font-bold tabular-nums text-ink">
+                {formatBDT(viewingOrder.commissionAmount ?? 0)}
+              </p>
+            </section>
+          )}
+
           {/* Notes & Feedback */}
           {(viewingOrder.notes || viewingOrder.feedback) && (
             <section className="grid grid-cols-1 gap-3 sm:grid-cols-2">

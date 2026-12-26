@@ -38,6 +38,8 @@ export interface OrderRecord {
   discount: number;
   deliveryCharge: number;
   advancedPayment?: number;
+  commissionName?: string | null;
+  commissionAmount?: number;
   grandTotal: number;
   items: Array<{
     id?: string;
@@ -91,6 +93,8 @@ export function OrderFormModal({
   const [status, setStatus] = useState<"PENDING" | "CONFIRMED">("PENDING");
   const [deliveryCharge, setDeliveryCharge] = useState(0);
   const [advancedPayment, setAdvancedPayment] = useState(0);
+  const [commissionName, setCommissionName] = useState("");
+  const [commissionAmount, setCommissionAmount] = useState(0);
   const [items, setItems] = useState<DraftItem[]>([]);
   const [customValues, setCustomValues] = useState<Record<string, unknown>>({});
   const [productDropdownOpen, setProductDropdownOpen] = useState(false);
@@ -114,6 +118,8 @@ export function OrderFormModal({
       setStatus(editingOrder.status);
       setDeliveryCharge(editingOrder.deliveryCharge);
       setAdvancedPayment(editingOrder.advancedPayment ?? 0);
+      setCommissionName(editingOrder.commissionName || "");
+      setCommissionAmount(editingOrder.commissionAmount ?? 0);
       setItems(
         editingOrder.items.map((i) => ({
           productId: i.productId,
@@ -139,6 +145,8 @@ export function OrderFormModal({
       setStatus("PENDING");
       setDeliveryCharge(0);
       setAdvancedPayment(0);
+      setCommissionName("");
+      setCommissionAmount(0);
       setItems([]);
       const defaults: Record<string, unknown> = {};
       for (const attr of attributes) {
@@ -257,6 +265,8 @@ export function OrderFormModal({
         discount: 0,
         deliveryCharge,
         advancedPayment,
+        commissionName: commissionName.trim() || null,
+        commissionAmount,
         items: items.map((i) => ({
           productId: i.productId,
           quantity: i.quantity,
@@ -589,6 +599,43 @@ export function OrderFormModal({
                     Due: {formatBDT(Math.max(0, totals.grandTotal - advancedPayment))}
                   </span>
                 )}
+              </div>
+            </div>
+          </div>
+
+          {/* Optional Commission */}
+          <div className="rounded-xl border border-[#E5E9E7] bg-[#F5F7F6]/50 p-4">
+            <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-[#64748B]">
+              Commission (Optional)
+            </h3>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div>
+                <label className="mb-1 block text-xs font-medium text-[#142C25]">
+                  Commission Person Name
+                </label>
+                <input
+                  type="text"
+                  value={commissionName}
+                  onChange={(e) => setCommissionName(e.target.value)}
+                  placeholder="e.g. Referrer or agent name"
+                  className="w-full rounded-lg border border-[#E5E9E7] bg-white px-3 py-2 text-sm outline-none focus:border-[#1F6B50]"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-medium text-[#142C25]">
+                  Commission Amount (৳)
+                </label>
+                <input
+                  type="number"
+                  min={0}
+                  step="0.01"
+                  value={commissionAmount}
+                  onChange={(e) =>
+                    setCommissionAmount(Math.max(0, parseFloat(e.target.value) || 0))
+                  }
+                  placeholder="0"
+                  className="w-full rounded-lg border border-[#E5E9E7] bg-white px-3 py-2 text-sm outline-none focus:border-[#1F6B50]"
+                />
               </div>
             </div>
           </div>
