@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   Archive,
+  ArrowRight,
   Copy,
   Edit2,
   Ellipsis,
@@ -53,9 +54,9 @@ export function SheetCard({
   }, [menuOpen]);
 
   return (
-    <article className="group relative flex min-h-[clamp(154px,12vw,230px)] items-start gap-[clamp(14px,1.4vw,26px)] rounded-[clamp(12px,0.95vw,18px)] border border-line bg-surface p-[clamp(16px,1.45vw,28px)] shadow-[var(--shadow-card)] transition-shadow duration-150 hover:shadow-[var(--shadow-card-hover)]">
+    <article className="group relative flex min-h-[clamp(176px,12.5vw,232px)] items-stretch justify-between gap-[clamp(12px,1.2vw,22px)] rounded-[clamp(14px,0.95vw,18px)] border border-line bg-surface p-[clamp(18px,1.35vw,26px)] shadow-[var(--shadow-card)] transition-shadow duration-150 hover:shadow-[var(--shadow-card-hover)]">
       {/* Top-right context menu */}
-      <div className="absolute right-[clamp(12px,1.1vw,20px)] top-[clamp(12px,1vw,18px)] z-10">
+      <div className="absolute right-[clamp(14px,1.05vw,20px)] top-[clamp(14px,1.05vw,20px)] z-10">
         <button
           type="button"
           onClick={() => setMenuOpen((v) => !v)}
@@ -63,11 +64,11 @@ export function SheetCard({
           aria-haspopup="menu"
           aria-expanded={menuOpen}
           className={cn(
-            "inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-ink-muted transition hover:bg-canvas hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40",
-            menuOpen && "bg-canvas text-ink"
+            "inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-line-control bg-surface text-ink-muted transition hover:border-brand/40 hover:bg-canvas hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40",
+            menuOpen && "border-brand/40 bg-canvas text-ink"
           )}
         >
-          <Ellipsis className="h-[clamp(16px,1.05vw,20px)] w-[clamp(16px,1.05vw,20px)]" strokeWidth={2.35} />
+          <Ellipsis className="h-4 w-4" strokeWidth={2.25} />
         </button>
 
         {menuOpen && (
@@ -79,7 +80,7 @@ export function SheetCard({
             />
             <div
               role="menu"
-              className="animate-scale-in absolute right-0 z-20 mt-1 w-44 overflow-hidden rounded-xl border border-line bg-surface p-1 shadow-[var(--shadow-elevated)]"
+              className="animate-scale-in absolute right-0 z-20 mt-1.5 w-44 overflow-hidden rounded-xl border border-line bg-surface p-1 shadow-[var(--shadow-elevated)]"
             >
               <Link
                 href={href}
@@ -150,8 +151,42 @@ export function SheetCard({
         )}
       </div>
 
-      {/* Left: 3D folder illustration (no colored container, preserved aspect ratio) */}
-      <div className="shrink-0 self-center">
+      {/* Left: Title, description, order pill, Open Sheet split button */}
+      <div className="flex min-w-0 flex-1 flex-col items-start justify-between">
+        <div className="w-full pr-8">
+          <h3 className="truncate text-[clamp(18px,1.25vw,23px)] font-bold leading-[1.22] tracking-[-0.02em] text-ink">
+            {sheet.name}
+          </h3>
+          <p className="mt-1 line-clamp-1 text-[clamp(12.5px,0.88vw,15.5px)] text-ink-muted">
+            {sheet.description || "Order management sheet"}
+          </p>
+
+          <div className="mt-[clamp(10px,0.75vw,14px)] inline-flex items-center gap-1.5 rounded-full border border-line-control bg-surface px-3 py-1 text-[clamp(12px,0.8vw,13.5px)] font-medium tabular-nums text-ink-soft">
+            <Package
+              className="h-3.5 w-3.5 shrink-0 text-ink-muted"
+              strokeWidth={1.75}
+            />
+            <span>
+              {sheet.orderCount} {sheet.orderCount === 1 ? "Order" : "Orders"}
+            </span>
+          </div>
+        </div>
+
+        <Link
+          href={href}
+          className="group/btn mt-[clamp(14px,1.05vw,20px)] inline-flex items-stretch overflow-hidden rounded-[10px] border-[1.5px] border-[#006838] bg-[#FAFDFB] transition hover:shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 focus-visible:ring-offset-2"
+        >
+          <span className="flex items-center px-[clamp(12px,0.9vw,16px)] py-[clamp(6px,0.45vw,8px)] text-[clamp(12.5px,0.85vw,14.5px)] font-semibold tracking-[-0.01em] text-[#0B3C35]">
+            Open Sheet
+          </span>
+          <span className="flex items-center justify-center bg-[#006838] px-[clamp(10px,0.75vw,13px)] text-white transition-colors group-hover/btn:bg-[#00552D]">
+            <ArrowRight className="h-4 w-4 transition-transform duration-150 group-hover/btn:translate-x-0.5" strokeWidth={2.2} />
+          </span>
+        </Link>
+      </div>
+
+      {/* Right: 3D folder illustration */}
+      <div className="flex shrink-0 items-center justify-center self-center pt-5">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={folder.src}
@@ -159,41 +194,8 @@ export function SheetCard({
           width={folder.width}
           height={folder.height}
           loading={priority ? "eager" : "lazy"}
-          className="ef-illustration-blend aspect-[396/336] w-[clamp(98px,9vw,174px)] object-contain"
+          className="ef-illustration-blend aspect-[396/336] w-[clamp(96px,8.2vw,156px)] object-contain"
         />
-      </div>
-
-      {/* Right: Content group */}
-      <div className="flex min-w-0 flex-1 flex-col self-center pr-7">
-        <h3 className="truncate text-[clamp(16px,1.25vw,24px)] font-semibold leading-[1.25] tracking-[-0.015em] text-ink">
-          {sheet.name}
-        </h3>
-        <p className="mt-1 line-clamp-1 text-[clamp(12.5px,0.94vw,18px)] text-ink-muted">
-          {sheet.description || "Order management sheet"}
-        </p>
-
-        <div className="mt-[clamp(6px,0.55vw,10px)] flex items-center gap-1.5 text-[clamp(12.5px,0.94vw,18px)] font-medium tabular-nums text-ink-soft">
-          <Package
-            className="h-[clamp(14px,0.95vw,18px)] w-[clamp(14px,0.95vw,18px)] shrink-0 text-ink-muted"
-            strokeWidth={1.65}
-          />
-          <span>
-            {sheet.orderCount} {sheet.orderCount === 1 ? "Order" : "Orders"}
-          </span>
-        </div>
-
-        <div className="mt-[clamp(10px,0.85vw,16px)]">
-          <Link
-            href={href}
-            className="inline-flex items-center gap-1.5 rounded-md text-[clamp(13px,0.94vw,18px)] font-semibold text-brand transition hover:text-brand-hover hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 focus-visible:ring-offset-2"
-          >
-            <span>Open Sheet</span>
-            <ExternalLink
-              className="h-[clamp(13px,0.9vw,17px)] w-[clamp(13px,0.9vw,17px)] shrink-0"
-              strokeWidth={1.95}
-            />
-          </Link>
-        </div>
       </div>
     </article>
   );
