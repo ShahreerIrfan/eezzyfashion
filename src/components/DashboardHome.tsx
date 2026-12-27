@@ -5,7 +5,8 @@ import { useRouter } from "next/navigation";
 import { Plus, Search } from "lucide-react";
 import { CreateSheetDrawer, CreatedSheetResult } from "@/components/CreateSheetDrawer";
 import { Button, ConfirmDialog, Toast } from "@/components/ui";
-import { WorkspaceHeader, WorkspaceUser } from "@/components/dashboard/WorkspaceHeader";
+import { AppShell } from "@/components/AppShell";
+import { WorkspaceUser } from "@/components/dashboard/WorkspaceHeader";
 import { DashboardIntro } from "@/components/dashboard/DashboardIntro";
 import { SummaryCard } from "@/components/dashboard/SummaryCard";
 import {
@@ -184,16 +185,14 @@ export function DashboardHome({
   }
 
   return (
-    <div className="min-h-screen bg-canvas text-ink">
-      <WorkspaceHeader user={user} />
-
+    <AppShell user={user}>
       <Toast
         message={toast?.message ?? null}
         tone={toast?.tone ?? "success"}
         onDismiss={() => setToast(null)}
       />
 
-      <main className="mx-auto w-full max-w-[1920px] space-y-[clamp(20px,1.75vw,32px)] px-[clamp(16px,3.125vw,60px)] pb-[clamp(28px,2.5vw,48px)] pt-[clamp(20px,1.75vw,34px)]">
+      <div className="mx-auto w-full max-w-[1660px] space-y-[clamp(18px,1.5vw,28px)]">
         {/* Welcome & Actions */}
         <DashboardIntro
           greeting={greeting}
@@ -317,7 +316,7 @@ export function DashboardHome({
             />
           )}
         </section>
-      </main>
+      </div>
 
       {/* Shared Create Sheet Drawer */}
       <CreateSheetDrawer
@@ -357,6 +356,6 @@ export function DashboardHome({
           </>
         }
       />
-    </div>
+    </AppShell>
   );
 }
