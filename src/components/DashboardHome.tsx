@@ -192,7 +192,7 @@ export function DashboardHome({
         onDismiss={() => setToast(null)}
       />
 
-      <div className="mx-auto w-full max-w-[1660px] space-y-[clamp(18px,1.5vw,28px)]">
+      <div className="mx-auto w-full max-w-[1660px] space-y-[clamp(14px,1.15vw,22px)]">
         {/* Welcome & Actions */}
         <DashboardIntro
           greeting={greeting}
@@ -204,7 +204,7 @@ export function DashboardHome({
         {/* Summary Row (3 equal panels) */}
         <section
           aria-label="Workspace summary"
-          className="grid grid-cols-1 gap-[clamp(14px,1.25vw,24px)] md:grid-cols-3"
+          className="grid grid-cols-1 gap-[clamp(12px,1vw,18px)] md:grid-cols-3"
         >
           <SummaryCard
             title="Accessible Sheets"
@@ -292,7 +292,7 @@ export function DashboardHome({
               </Button>
             </div>
           ) : viewMode === "grid" ? (
-            <div className="grid grid-cols-1 gap-[clamp(14px,1.25vw,24px)] md:grid-cols-2 lg:grid-cols-3">
+            <div className="grid grid-cols-1 gap-[clamp(12px,1vw,18px)] md:grid-cols-2 lg:grid-cols-3">
               {visibleSheets.map((sheet, idx) => (
                 <SheetCard
                   key={sheet.id}
