@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 40 40" fill="none">
+<defs>
+ <linearGradient id="fold1" x1="5" y1="3" x2="36" y2="12" gradientUnits="userSpaceOnUse"><stop stop-color="#1FC78C"/><stop offset="1" stop-color="#069067"/></linearGradient>
+ <linearGradient id="fold2" x1="5" y1="15" x2="31" y2="23" gradientUnits="userSpaceOnUse"><stop stop-color="#10AC7E"/><stop offset="1" stop-color="#087F5B"/></linearGradient>
+ <linearGradient id="fold3" x1="1" y1="27" x2="32" y2="36" gradientUnits="userSpaceOnUse"><stop stop-color="#0B9469"/><stop offset="1" stop-color="#00694D"/></linearGradient>
+</defs>
+<path d="M1.7 11.8 8.4 4q1-1.1 2.6-1.1h26.5q1.8 0 .6 1.5l-6 7.1q-.9 1.1-2.7 1.1H3z" fill="url(#fold1)"/>
+<path d="M1.7 11.8l10.1.8 5.2 8.3-10 2L1.9 14a2.2 2.2 0 0 1-.2-2.2Z" fill="#006849"/>
+<path d="M1.7 24 8.5 16q.8-.9 2.2-.9h20.1q1.8 0 .6 1.5l-6 7.1q-.9 1.1-2.7 1.1H3z" fill="url(#fold2)"/>
+<path d="M1.7 24l10.1.8 5.2 8.3-10 2L1.9 26.2a2.2 2.2 0 0 1-.2-2.2Z" fill="#00593F"/>
+<path d="M1.7 36.2 8.4 28.4q1-1.1 2.6-1.1h24.6q1.8 0 .6 1.5l-6 7.1q-.9 1.1-2.7 1.1H2.1q-1 0-.4-.8Z" fill="url(#fold3)"/>
+</svg>

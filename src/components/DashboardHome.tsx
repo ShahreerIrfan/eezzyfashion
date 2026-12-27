@@ -1,375 +1,362 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
-import {
-  FileSpreadsheet,
-  Plus,
-  ArrowRight,
-  Layers,
-  Search,
-  ClipboardList,
-  ShieldCheck,
-  CalendarDays,
-  Sparkles,
-} from "lucide-react";
-import { AppShell, NavUser } from "@/components/AppShell";
+import { Plus, Search } from "lucide-react";
 import { CreateSheetDrawer, CreatedSheetResult } from "@/components/CreateSheetDrawer";
+import { Button, ConfirmDialog, Toast } from "@/components/ui";
+import { WorkspaceHeader, WorkspaceUser } from "@/components/dashboard/WorkspaceHeader";
+import { DashboardIntro } from "@/components/dashboard/DashboardIntro";
+import { SummaryCard } from "@/components/dashboard/SummaryCard";
 import {
-  Button,
-  EmptyState,
-  Input,
-  StatCard,
-  Toast,
-  cn,
-  getAccentByIndex,
-} from "@/components/ui";
+  SheetSortOption,
+  SheetToolbar,
+  SheetViewMode,
+} from "@/components/dashboard/SheetToolbar";
+import { DashboardSheetItem, SheetCard } from "@/components/dashboard/SheetCard";
+import { CreateSheetCard } from "@/components/dashboard/CreateSheetCard";
+import { SheetList } from "@/components/dashboard/SheetList";
 
-export interface DashboardSheetCard {
-  id: string;
-  name: string;
-  slug: string;
-  description: string | null;
-  orderCount: number;
+export type DashboardSheetCard = DashboardSheetItem;
+
+function formatTwoDigit(value: number): string {
+  return String(value).padStart(2, "0");
 }
 
-function getDhakaTodayLabel(): string {
-  return new Intl.DateTimeFormat("en-GB", {
+function getDhakaGreeting(): string {
+  const hourStr = new Intl.DateTimeFormat("en-GB", {
     timeZone: "Asia/Dhaka",
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-    year: "numeric",
+    hour: "2-digit",
+    hour12: false,
   }).format(new Date());
+  const hour = Number.parseInt(hourStr, 10);
+  if (hour < 12) return "Good morning";
+  if (hour < 17) return "Good afternoon";
+  return "Good evening";
+}
+
+function getGreetingName(user: WorkspaceUser): string {
+  const raw = (user.name || user.email?.split("@")[0] || "there").trim();
+  if (raw.toLowerCase() === "system administrator") return "Admin";
+  return raw.split(/\s+/)[0];
 }
 
 export function DashboardHome({
   user,
   initialSheets,
 }: {
-  user: NavUser;
-  initialSheets: DashboardSheetCard[];
+  user: WorkspaceUser;
+  initialSheets: DashboardSheetItem[];
 }) {
   const router = useRouter();
-  const [sheets, setSheets] = useState<DashboardSheetCard[]>(initialSheets);
-  const [query, setQuery] = useState("");
-  const [addOpen, setAddOpen] = useState(false);
+  const isAdmin = user.role === "ADMIN";
+  const [sheets, setSheets] = useState<DashboardSheetItem[]>(initialSheets);
+  const [search, setSearch] = useState("");
+  const [sort, setSort] = useState<SheetSortOption>("default");
+  const [viewMode, setViewMode] = useState<SheetViewMode>("grid");
+
+  const [createOpen, setCreateOpen] = useState(false);
+  const [archiveTarget, setArchiveTarget] = useState<DashboardSheetItem | null>(null);
+  const [archiving, setArchiving] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<DashboardSheetItem | null>(null);
+  const [deleting, setDeleting] = useState(false);
   const [toast, setToast] = useState<{ message: string; tone: "success" | "error" } | null>(null);
+
+  const greeting = useMemo(() => getDhakaGreeting(), []);
+  const greetingName = useMemo(() => getGreetingName(user), [user]);
 
   const totalOrders = useMemo(
     () => sheets.reduce((sum, s) => sum + s.orderCount, 0),
     [sheets]
   );
 
-  const greetingName = useMemo(() => {
-    const raw = (user.name || user.email?.split("@")[0] || "there").trim();
-    if (raw.toLowerCase() === "system administrator") return "Admin";
-    return raw.split(/\s+/)[0];
-  }, [user.name, user.email]);
+  const visibleSheets = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    const filtered = q
+      ? sheets.filter(
+          (s) =>
+            s.name.toLowerCase().includes(q) ||
+            (s.description || "").toLowerCase().includes(q)
+        )
+      : sheets;
 
-  const filteredSheets = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return sheets;
-    return sheets.filter(
-      (s) =>
-        s.name.toLowerCase().includes(q) ||
-        (s.description || "").toLowerCase().includes(q)
-    );
-  }, [sheets, query]);
-
-  const todayLabel = useMemo(() => getDhakaTodayLabel(), []);
+    const list = [...filtered];
+    if (sort === "name-asc") list.sort((a, b) => a.name.localeCompare(b.name));
+    if (sort === "name-desc") list.sort((a, b) => b.name.localeCompare(a.name));
+    if (sort === "orders-desc") list.sort((a, b) => b.orderCount - a.orderCount);
+    if (sort === "orders-asc") list.sort((a, b) => a.orderCount - b.orderCount);
+    return list;
+  }, [sheets, search, sort]);
 
   function notify(message: string, tone: "success" | "error" = "success") {
     setToast({ message, tone });
     setTimeout(() => setToast(null), 3200);
   }
 
-  function handleSheetCreated(sheet: CreatedSheetResult) {
+  function handleCreatedSheet(sheet: CreatedSheetResult) {
     setSheets((prev) => [
       ...prev,
       {
         id: sheet.id,
         name: sheet.name,
         slug: sheet.slug,
-        description: sheet.description,
+        description: sheet.description ?? null,
         orderCount: 0,
       },
     ]);
-    notify(`Sheet "${sheet.name}" created`, "success");
+    notify(`Created "${sheet.name}"`, "success");
     router.refresh();
   }
 
-  return (
-    <AppShell
-      user={user}
-      title="Dashboard"
-      subtitle="Multi-sheet order workspace"
-      headerRight={
-        user.role === "ADMIN" ? (
-          <Button
-            variant="primary"
-            size="sm"
-            aria-label="New Sheet"
-            leftIcon={<Plus className="h-4 w-4" />}
-            onClick={() => setAddOpen(true)}
-            className="px-2.5 sm:px-3"
-          >
-            <span className="hidden sm:inline">New Sheet</span>
-          </Button>
-        ) : null
+  async function handleDuplicateSheet(sheet: DashboardSheetItem) {
+    try {
+      const res = await fetch(`/api/sheets/${sheet.id}/duplicate`, {
+        method: "POST",
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        notify(data.error || "Could not duplicate sheet", "error");
+        return;
       }
-    >
+      setSheets((prev) => [
+        ...prev,
+        {
+          id: data.sheet.id,
+          name: data.sheet.name,
+          slug: data.sheet.slug,
+          description: data.sheet.description ?? null,
+          orderCount: 0,
+        },
+      ]);
+      notify(`Duplicated "${sheet.name}"`, "success");
+      router.refresh();
+    } catch {
+      notify("Network error while duplicating sheet", "error");
+    }
+  }
+
+  async function handleConfirmArchive() {
+    if (!archiveTarget) return;
+    setArchiving(true);
+    try {
+      const res = await fetch(`/api/sheets/${archiveTarget.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ isArchived: true }),
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        notify(data.error || "Could not archive sheet", "error");
+        return;
+      }
+      setSheets((prev) => prev.filter((s) => s.id !== archiveTarget.id));
+      notify(`Archived "${archiveTarget.name}"`, "success");
+      setArchiveTarget(null);
+      router.refresh();
+    } catch {
+      notify("Network error while archiving sheet", "error");
+    } finally {
+      setArchiving(false);
+    }
+  }
+
+  async function handleConfirmDelete() {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    try {
+      const res = await fetch(`/api/sheets/${deleteTarget.id}`, {
+        method: "DELETE",
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        notify(data.error || "Could not delete sheet", "error");
+        return;
+      }
+      setSheets((prev) => prev.filter((s) => s.id !== deleteTarget.id));
+      notify(`Deleted "${deleteTarget.name}"`, "success");
+      setDeleteTarget(null);
+      router.refresh();
+    } catch {
+      notify("Network error while deleting sheet", "error");
+    } finally {
+      setDeleting(false);
+    }
+  }
+
+  return (
+    <div className="min-h-screen bg-canvas text-ink">
+      <WorkspaceHeader user={user} />
+
       <Toast
         message={toast?.message ?? null}
         tone={toast?.tone ?? "success"}
         onDismiss={() => setToast(null)}
       />
 
-      <div className="space-y-7">
-        {/* Welcome Hero Banner */}
-        <section className="bg-hero-gradient relative overflow-hidden rounded-3xl px-6 py-7 text-white shadow-[var(--shadow-elevated)] sm:px-8 sm:py-8">
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -right-12 -top-16 h-64 w-64 rounded-full bg-brand-glow/25 blur-3xl"
-          />
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -bottom-20 left-1/4 h-56 w-56 rounded-full bg-indigo-400/25 blur-3xl"
-          />
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute bottom-4 right-10 hidden h-28 w-28 rotate-12 rounded-3xl border border-white/10 bg-white/5 sm:block"
-          />
+      <main className="mx-auto w-full max-w-[1920px] space-y-[clamp(20px,1.75vw,32px)] px-[clamp(16px,3.125vw,60px)] pb-[clamp(28px,2.5vw,48px)] pt-[clamp(20px,1.75vw,34px)]">
+        {/* Welcome & Actions */}
+        <DashboardIntro
+          greeting={greeting}
+          name={greetingName}
+          isAdmin={isAdmin}
+          onCreateSheet={() => setCreateOpen(true)}
+        />
 
-          <div className="relative flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
-            <div className="max-w-xl">
-              <div className="mb-3 inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-xs font-medium text-white/95 ring-1 ring-white/20 backdrop-blur-xs">
-                <CalendarDays className="h-3.5 w-3.5 text-brand-glow" />
-                <span>{todayLabel} · Asia/Dhaka</span>
-              </div>
-              <h2 className="text-2xl font-bold tracking-tight text-white sm:text-3xl">
-                Welcome back, {greetingName}
-              </h2>
-              <p className="mt-2 text-sm leading-relaxed text-[#D2EBE0]">
-                {user.role === "ADMIN"
-                  ? "Manage all your EezzyFashion order sheets, add custom fields, and control editor access from one workspace."
-                  : "Open any of your assigned order sheets below to create, update, and confirm customer orders."}
-              </p>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-3">
-              {user.role === "ADMIN" && (
-                <>
-                  <Button
-                    variant="inverse"
-                    size="lg"
-                    onClick={() => setAddOpen(true)}
-                    leftIcon={<Plus className="h-4 w-4 text-brand" />}
-                  >
-                    Create New Sheet
-                  </Button>
-                  <Link
-                    href="/admin/sheets"
-                    className="inline-flex h-11 items-center gap-2 rounded-xl border border-white/30 bg-white/15 px-4 text-sm font-semibold text-white backdrop-blur-xs transition hover:bg-white/25"
-                  >
-                    <Sparkles className="h-4 w-4 text-brand-glow" />
-                    Manage Fields
-                  </Link>
-                </>
-              )}
-            </div>
-          </div>
-        </section>
-
-        {/* Vivid Summary Stat Cards (Real Data Only) */}
-        <section className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-          <StatCard
-            label="Accessible Sheets"
-            value={sheets.length}
-            helper={
-              user.role === "ADMIN"
-                ? "Active sheets"
-                : "Assigned to you"
-            }
-            icon={<Layers className="h-5 w-5" />}
-            tone="brand"
+        {/* Summary Row (3 equal panels) */}
+        <section
+          aria-label="Workspace summary"
+          className="grid grid-cols-1 gap-[clamp(14px,1.25vw,24px)] md:grid-cols-3"
+        >
+          <SummaryCard
+            title="Accessible Sheets"
+            value={formatTwoDigit(sheets.length)}
+            subtitle={isAdmin ? "Active order sheets" : "Assigned order sheets"}
+            imageSrc="/eezzyfashion/illustrations/summary-accessible-sheets.png"
+            imageAlt="Accessible sheets illustration"
+            imageWidth={408}
+            imageHeight={331}
+            priority
           />
-          <StatCard
-            label="Total Orders"
-            value={totalOrders.toLocaleString("en-BD")}
-            helper="Across active sheets"
-            icon={<ClipboardList className="h-5 w-5" />}
-            tone="indigo"
+          <SummaryCard
+            title="Total Orders"
+            value={formatTwoDigit(totalOrders)}
+            subtitle={isAdmin ? "Across all sheets" : "Across assigned sheets"}
+            imageSrc="/eezzyfashion/illustrations/summary-total-orders.png"
+            imageAlt="Total orders illustration"
+            imageWidth={374}
+            imageHeight={377}
+            priority
           />
-          <StatCard
-            label="Access Role"
-            value={user.role === "ADMIN" ? "Admin" : "Editor"}
-            helper={
-              user.role === "ADMIN"
-                ? "Full sheet & user control"
-                : "Assigned sheets only"
-            }
-            icon={<ShieldCheck className="h-5 w-5" />}
-            tone={user.role === "ADMIN" ? "violet" : "sky"}
+          <SummaryCard
+            title="Access Level"
+            value={isAdmin ? "Admin" : "Editor"}
+            subtitle={isAdmin ? "Full workspace access" : "Assigned sheet access"}
+            imageSrc="/eezzyfashion/illustrations/summary-access-level.png"
+            imageAlt="Access level shield illustration"
+            imageWidth={334}
+            imageHeight={386}
+            priority
           />
         </section>
 
-        {/* Sheets Directory Section */}
-        <section className="space-y-4">
-          <div className="flex flex-col gap-3 rounded-2xl border border-line bg-surface p-4 shadow-[var(--shadow-card)] sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-center gap-3">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand">
-                <FileSpreadsheet className="h-4.5 w-4.5" />
-              </div>
-              <div>
-                <h3 className="text-base font-bold tracking-tight text-ink">
-                  Your Order Sheets
-                </h3>
-                <p className="text-xs text-ink-muted">
-                  Each sheet holds independent orders and custom attributes.
-                </p>
-              </div>
-            </div>
-
-            {sheets.length > 0 && (
-              <div className="w-full sm:w-72">
-                <Input
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Search sheets by name..."
-                  aria-label="Search sheets"
-                  leftIcon={<Search className="h-4 w-4" />}
-                />
-              </div>
-            )}
-          </div>
+        {/* Order Sheets Section */}
+        <section
+          aria-label="Order sheets"
+          className="space-y-[clamp(14px,1.1vw,20px)]"
+        >
+          <SheetToolbar
+            count={visibleSheets.length}
+            search={search}
+            onSearchChange={setSearch}
+            sort={sort}
+            onSortChange={setSort}
+            viewMode={viewMode}
+            onViewModeChange={setViewMode}
+          />
 
           {sheets.length === 0 ? (
-            <EmptyState
-              icon={<FileSpreadsheet className="h-7 w-7" />}
-              title="No Order Sheets Yet"
-              description={
-                user.role === "ADMIN"
-                  ? "Create your first sheet (for example, Sharee Orders or Wholesale Orders) to start tracking orders."
-                  : "Ask an administrator to assign you access to at least one order sheet."
-              }
-              tone="brand"
-              action={
-                user.role === "ADMIN" ? (
-                  <Button
-                    leftIcon={<Plus className="h-4 w-4" />}
-                    onClick={() => setAddOpen(true)}
-                  >
-                    Create First Sheet
-                  </Button>
-                ) : undefined
-              }
-            />
-          ) : filteredSheets.length === 0 ? (
-            <EmptyState
-              icon={<Search className="h-6 w-6" />}
-              title="No matching sheets"
-              description={`No order sheets matched "${query}". Try a different search term.`}
-              tone="indigo"
-              action={
-                <Button variant="outline" size="sm" onClick={() => setQuery("")}>
-                  Clear Search
+            <div className="rounded-[18px] border border-dashed border-create-border bg-create-tile px-6 py-16 text-center">
+              <h3 className="text-lg font-semibold text-ink">
+                No Order Sheets Available
+              </h3>
+              <p className="mt-1.5 text-sm text-ink-muted">
+                {isAdmin
+                  ? "Create your first sheet to start organizing customer orders."
+                  : "Ask an administrator to assign you access to a sheet."}
+              </p>
+              {isAdmin && (
+                <Button
+                  className="mt-5"
+                  leftIcon={<Plus className="h-4 w-4" />}
+                  onClick={() => setCreateOpen(true)}
+                >
+                  Create New Sheet
                 </Button>
-              }
-            />
-          ) : (
-            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-              {filteredSheets.map((sheet, idx) => {
-                const accent = getAccentByIndex(idx);
-                return (
-                  <Link
-                    key={sheet.id}
-                    href={`/?sheetId=${sheet.id}`}
-                    className={cn(
-                      "group relative flex flex-col overflow-hidden rounded-2xl border border-line bg-surface shadow-[var(--shadow-card)] transition-all duration-200 hover:-translate-y-1 hover:shadow-[var(--shadow-card-hover)] focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-brand/25",
-                      accent.hoverBorder
-                    )}
-                  >
-                    {/* Coloured Top Accent Stripe */}
-                    <div
-                      aria-hidden="true"
-                      className={cn("h-1.5 w-full bg-gradient-to-r", accent.stripe)}
-                    />
-
-                    {/* Tinted Card Header */}
-                    <div
-                      className={cn(
-                        "flex items-center justify-between gap-3 bg-gradient-to-br px-5 pt-5 pb-3",
-                        accent.headerTint
-                      )}
-                    >
-                      <div
-                        className={cn(
-                          "flex h-11 w-11 shrink-0 items-center justify-center rounded-xl transition-transform duration-200 group-hover:scale-105",
-                          accent.iconBg,
-                          accent.iconText
-                        )}
-                      >
-                        <Layers className="h-5 w-5" />
-                      </div>
-
-                      <span
-                        className={cn(
-                          "inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold tabular-nums",
-                          accent.pillBg,
-                          accent.pillText,
-                          accent.pillBorder
-                        )}
-                      >
-                        <span
-                          aria-hidden="true"
-                          className={cn("h-1.5 w-1.5 rounded-full", accent.dot)}
-                        />
-                        {sheet.orderCount.toLocaleString("en-BD")}{" "}
-                        {sheet.orderCount === 1 ? "order" : "orders"}
-                      </span>
-                    </div>
-
-                    {/* Body */}
-                    <div className="flex-1 px-5 pb-4">
-                      <h4 className="text-[17px] font-bold tracking-tight text-ink transition-colors group-hover:text-brand-deep">
-                        {sheet.name}
-                      </h4>
-                      <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-ink-muted">
-                        {sheet.description ||
-                          "View, search, add, and confirm customer orders for this sheet."}
-                      </p>
-                    </div>
-
-                    {/* Footer */}
-                    <div className="flex items-center justify-between border-t border-line-soft bg-surface-tint/60 px-5 py-3 text-xs font-bold">
-                      <span className={accent.actionText}>Open Orders</span>
-                      <span
-                        className={cn(
-                          "inline-flex h-7 w-7 items-center justify-center rounded-full border transition-all duration-200 group-hover:translate-x-0.5",
-                          accent.pillBg,
-                          accent.pillText,
-                          accent.pillBorder
-                        )}
-                      >
-                        <ArrowRight className="h-3.5 w-3.5" />
-                      </span>
-                    </div>
-                  </Link>
-                );
-              })}
+              )}
             </div>
+          ) : visibleSheets.length === 0 ? (
+            <div className="rounded-[18px] border border-line bg-surface px-6 py-14 text-center shadow-[var(--shadow-card)]">
+              <Search className="mx-auto mb-3 h-7 w-7 text-ink-subtle" />
+              <h3 className="text-base font-semibold text-ink">
+                No matching sheets
+              </h3>
+              <p className="mt-1 text-sm text-ink-muted">
+                No order sheets matched &ldquo;{search}&rdquo;.
+              </p>
+              <Button
+                variant="outline"
+                size="sm"
+                className="mt-4"
+                onClick={() => setSearch("")}
+              >
+                Clear Search
+              </Button>
+            </div>
+          ) : viewMode === "grid" ? (
+            <div className="grid grid-cols-1 gap-[clamp(14px,1.25vw,24px)] md:grid-cols-2 lg:grid-cols-3">
+              {visibleSheets.map((sheet, idx) => (
+                <SheetCard
+                  key={sheet.id}
+                  sheet={sheet}
+                  isAdmin={isAdmin}
+                  priority={idx < 6}
+                  onDuplicate={isAdmin ? handleDuplicateSheet : undefined}
+                  onArchive={isAdmin ? (s) => setArchiveTarget(s) : undefined}
+                  onDelete={isAdmin ? (s) => setDeleteTarget(s) : undefined}
+                />
+              ))}
+              {isAdmin && (
+                <CreateSheetCard onClick={() => setCreateOpen(true)} />
+              )}
+            </div>
+          ) : (
+            <SheetList
+              sheets={visibleSheets}
+              isAdmin={isAdmin}
+              onCreateSheet={() => setCreateOpen(true)}
+            />
           )}
         </section>
-      </div>
+      </main>
 
-      {/* Shared Create New Sheet Drawer */}
+      {/* Shared Create Sheet Drawer */}
       <CreateSheetDrawer
-        open={addOpen}
-        onClose={() => setAddOpen(false)}
-        onCreated={handleSheetCreated}
+        open={createOpen}
+        onClose={() => setCreateOpen(false)}
+        onCreated={handleCreatedSheet}
       />
-    </AppShell>
+
+      {/* Archive Confirmation */}
+      <ConfirmDialog
+        open={Boolean(archiveTarget)}
+        onClose={() => setArchiveTarget(null)}
+        onConfirm={handleConfirmArchive}
+        loading={archiving}
+        tone="amber"
+        title="Archive sheet?"
+        confirmLabel="Archive"
+        message={
+          <>
+            Archive <strong>{archiveTarget?.name}</strong>? Existing orders stay preserved and you can restore it from Manage Fields anytime.
+          </>
+        }
+      />
+
+      {/* Delete Confirmation */}
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        onClose={() => setDeleteTarget(null)}
+        onConfirm={handleConfirmDelete}
+        loading={deleting}
+        tone="danger"
+        title="Delete sheet?"
+        confirmLabel="Delete sheet"
+        message={
+          <>
+            Delete <strong>{deleteTarget?.name}</strong>? It will be removed from the sheet list for all users.
+          </>
+        }
+      />
+    </div>
   );
 }

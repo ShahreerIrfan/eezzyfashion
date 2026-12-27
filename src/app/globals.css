@@ -5,33 +5,37 @@
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
 
-  /* Brand Greens */
-  --color-brand: #1f6b50;
-  --color-brand-hover: #185741;
-  --color-brand-active: #124433;
-  --color-brand-deep: #0f2e24;
-  --color-brand-mid: #17493a;
-  --color-brand-bright: #2a8a67;
-  --color-brand-soft: #e3f2eb;
-  --color-brand-soft-strong: #c8e6d8;
+  /* Core Reference Tokens */
+  --color-canvas: #f6f8fa;
+  --color-surface: #ffffff;
+  --color-surface-tint: #f8fafb;
+  --color-surface-sunken: #eef2f5;
+  --color-create-tile: #fbfdfc;
+  --color-create-border: #adc5bf;
+
+  --color-brand: #007e6d;
+  --color-brand-hover: #006c5d;
+  --color-brand-active: #005b4f;
+  --color-brand-highlight: #069381;
+  --color-brand-deep: #0b3c35;
+  --color-brand-mid: #006b5c;
+  --color-brand-bright: #069381;
+  --color-brand-soft: #e5f5f0;
+  --color-brand-toggle: #e0f2ed;
+  --color-brand-soft-strong: #c2e5da;
   --color-brand-glow: #34d399;
 
-  /* Surfaces & Canvas (light theme only) */
-  --color-canvas: #eef3f0;
-  --color-surface: #ffffff;
-  --color-surface-tint: #f6f9f7;
-  --color-surface-sunken: #e4ede8;
-
   /* Borders */
-  --color-line: #d6e1dc;
-  --color-line-strong: #bdd0c7;
-  --color-line-soft: #e6eeea;
+  --color-line: #e1e6eb;
+  --color-line-control: #d5dde3;
+  --color-line-strong: #d5dde3;
+  --color-line-soft: #edf1f4;
 
-  /* Ink (WCAG AA on white & canvas) */
-  --color-ink: #10261f;
-  --color-ink-soft: #28453b;
-  --color-ink-muted: #4b655c;
-  --color-ink-subtle: #5c766d;
+  /* Ink */
+  --color-ink: #101624;
+  --color-ink-soft: #2a3444;
+  --color-ink-muted: #505b6b;
+  --color-ink-subtle: #687485;
 
   /* Semantic: Emerald (Confirmed / Success) */
   --color-emerald-ink: #065f46;
@@ -52,37 +56,34 @@
   --color-danger-soft: #fff1f2;
   --color-danger-border: #fecdd3;
 
-  /* Accent: Indigo */
+  /* Accent Tokens */
   --color-indigo-ink: #3730a3;
   --color-indigo-solid: #4f46e5;
   --color-indigo-soft: #eef2ff;
   --color-indigo-border: #c7d2fe;
 
-  /* Accent: Sky */
   --color-sky-ink: #075985;
   --color-sky-solid: #0284c7;
   --color-sky-soft: #f0f9ff;
   --color-sky-border: #bae6fd;
 
-  /* Accent: Violet */
   --color-violet-ink: #5b21b6;
   --color-violet-solid: #7c3aed;
   --color-violet-soft: #f5f3ff;
   --color-violet-border: #ddd6fe;
 
-  /* Accent: Coral */
   --color-coral-ink: #9a3412;
   --color-coral-solid: #ea580c;
   --color-coral-soft: #fff7ed;
   --color-coral-border: #fed7aa;
 
   /* Shadows */
-  --shadow-card: 0 1px 2px rgba(15, 46, 36, 0.05), 0 4px 12px -4px rgba(15, 46, 36, 0.07);
-  --shadow-card-hover: 0 4px 10px -2px rgba(15, 46, 36, 0.08), 0 14px 28px -8px rgba(15, 46, 36, 0.14);
-  --shadow-elevated: 0 10px 30px -8px rgba(15, 46, 36, 0.18), 0 2px 6px rgba(15, 46, 36, 0.08);
-  --shadow-modal: 0 24px 60px -16px rgba(15, 46, 36, 0.3), 0 4px 12px rgba(15, 46, 36, 0.1);
-  --shadow-btn-primary: 0 1px 2px rgba(15, 46, 36, 0.2), 0 4px 10px -2px rgba(31, 107, 80, 0.38);
-  --shadow-sidebar: 4px 0 24px -8px rgba(15, 46, 36, 0.28);
+  --shadow-card: 0 2px 4px rgba(18, 42, 54, 0.045), 0 4px 10px rgba(19, 37, 49, 0.035);
+  --shadow-card-hover: 0 4px 10px rgba(18, 42, 54, 0.07), 0 10px 22px -6px rgba(19, 37, 49, 0.09);
+  --shadow-elevated: 0 10px 28px -8px rgba(16, 22, 36, 0.14), 0 2px 6px rgba(16, 22, 36, 0.06);
+  --shadow-modal: 0 24px 60px -16px rgba(16, 22, 36, 0.25), 0 4px 12px rgba(16, 22, 36, 0.08);
+  --shadow-btn-primary: 0 1px 2px rgba(0, 74, 64, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  --shadow-sidebar: 4px 0 24px -8px rgba(16, 22, 36, 0.18);
 }
 
 :root {
@@ -95,17 +96,18 @@ html {
 
 body {
   background-color: var(--color-canvas);
-  background-image:
-    radial-gradient(ellipse 80% 50% at 15% 0%, rgba(31, 107, 80, 0.07), transparent 60%),
-    radial-gradient(ellipse 60% 45% at 95% 10%, rgba(79, 70, 229, 0.05), transparent 55%),
-    radial-gradient(ellipse 70% 50% at 50% 100%, rgba(2, 132, 199, 0.05), transparent 60%);
-  background-attachment: fixed;
   color: var(--color-ink);
   font-family: var(--font-sans);
   font-feature-settings: "cv02", "cv03", "cv04", "cv11";
 }
 
-/* Custom subtle scrollbars */
+/* Illustration seamless white-card blend */
+.ef-illustration-blend {
+  mix-blend-mode: multiply;
+  filter: brightness(1.012) saturate(1.065);
+}
+
+/* Subtle scrollbars */
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
@@ -116,7 +118,7 @@ body {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: var(--color-line-strong);
+  background: var(--color-line-control);
   border-radius: 9999px;
 }
 
@@ -124,23 +126,8 @@ body {
   background: var(--color-ink-subtle);
 }
 
-/* Utility surfaces & buttons */
-.bg-sidebar-gradient {
-  background-image:
-    radial-gradient(circle at 20% 0%, rgba(52, 211, 153, 0.16), transparent 42%),
-    radial-gradient(circle at 90% 100%, rgba(56, 189, 248, 0.12), transparent 45%),
-    linear-gradient(175deg, #0f2e24 0%, #133c2f 52%, #17493a 100%);
-}
-
 .bg-brand-gradient {
-  background-image: linear-gradient(135deg, #1f6b50 0%, #268160 100%);
-}
-
-.bg-hero-gradient {
-  background-image:
-    radial-gradient(circle at 90% 15%, rgba(52, 211, 153, 0.25), transparent 45%),
-    radial-gradient(circle at 12% 95%, rgba(99, 102, 241, 0.18), transparent 45%),
-    linear-gradient(125deg, #0f2e24 0%, #164738 55%, #1f6b50 100%);
+  background-image: linear-gradient(180deg, #069381 0%, #007e6d 100%);
 }
 
 .tabular-nums {
