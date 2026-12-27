@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import {
   Archive,
   ChevronLeft,
@@ -35,6 +36,11 @@ interface ProductItem {
   sku: string;
   defaultPrice: number;
   description: string | null;
+  imageUrl?: string | null;
+  brand?: string | null;
+  fabric?: string | null;
+  color?: string | null;
+  size?: string | null;
   isActive: boolean;
   category: { id: string; name: string } | null;
 }
@@ -162,17 +168,6 @@ export function ProductsClient({ user }: { user: NavUser }) {
       return () => cancelAnimationFrame(id);
     }
   }, [drawerOpen]);
-
-  function openCreate() {
-    setEditing(null);
-    setFormError(null);
-    setName("");
-    setSku("");
-    setCategoryId("");
-    setDefaultPrice("");
-    setDescription("");
-    setDrawerOpen(true);
-  }
 
   function openEdit(p: ProductItem) {
     setEditing(p);
@@ -416,9 +411,11 @@ export function ProductsClient({ user }: { user: NavUser }) {
                 <Button variant="outline" size="sm" leftIcon={<Upload className="h-3.5 w-3.5" />} onClick={openImport}>
                   Import
                 </Button>
-                <Button variant="primary" size="sm" leftIcon={<Plus className="h-4 w-4" />} onClick={openCreate}>
-                  Add product
-                </Button>
+                <Link href="/products/add">
+                  <Button variant="primary" size="sm" leftIcon={<Plus className="h-4 w-4" />}>
+                    Add product
+                  </Button>
+                </Link>
               </>
             )}
           </div>
@@ -478,12 +475,29 @@ export function ProductsClient({ user }: { user: NavUser }) {
                     )}
                   >
                     <td className="px-5 py-3.5 align-top">
-                      <p className="font-semibold text-ink">{p.name}</p>
-                      {p.description && (
-                        <p className="mt-0.5 line-clamp-1 max-w-md text-xs text-ink-muted">
-                          {p.description}
-                        </p>
-                      )}
+                      <div className="flex items-start gap-3">
+                        {p.imageUrl && (
+                          /* eslint-disable-next-line @next/next/no-img-element */
+                          <img
+                            src={p.imageUrl}
+                            alt={p.name}
+                            className="h-10 w-10 shrink-0 rounded-lg border border-line object-cover"
+                          />
+                        )}
+                        <div className="min-w-0">
+                          <p className="font-semibold text-ink">{p.name}</p>
+                          {(p.brand || p.fabric || p.color || p.size) && (
+                            <p className="mt-0.5 text-[11px] font-medium text-ink-subtle">
+                              {[p.brand, p.fabric, p.color, p.size].filter(Boolean).join(" · ")}
+                            </p>
+                          )}
+                          {p.description && (
+                            <p className="mt-0.5 line-clamp-1 max-w-md text-xs text-ink-muted">
+                              {p.description}
+                            </p>
+                          )}
+                        </div>
+                      </div>
                     </td>
                     <td className="whitespace-nowrap px-4 py-3.5 align-top">
                       <span className="inline-flex rounded border border-line bg-surface-tint px-2 py-0.5 font-mono text-xs font-medium text-ink-soft">

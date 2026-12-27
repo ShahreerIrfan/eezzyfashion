@@ -9,7 +9,18 @@ const updateProductSchema = z.object({
   sku: z.string().trim().min(1).max(60).optional(),
   categoryId: z.string().nullable().optional(),
   defaultPrice: z.number().min(0).optional(),
-  description: z.string().trim().max(500).nullable().optional(),
+  compareAtPrice: z.number().min(0).nullable().optional(),
+  costPrice: z.number().min(0).nullable().optional(),
+  stockQuantity: z.number().int().min(0).optional(),
+  brand: z.string().trim().max(80).nullable().optional(),
+  fabric: z.string().trim().max(80).nullable().optional(),
+  color: z.string().trim().max(80).nullable().optional(),
+  size: z.string().trim().max(80).nullable().optional(),
+  pattern: z.string().trim().max(80).nullable().optional(),
+  occasion: z.string().trim().max(80).nullable().optional(),
+  tags: z.string().trim().max(250).nullable().optional(),
+  imageUrl: z.string().trim().max(500).nullable().optional(),
+  description: z.string().trim().max(2000).nullable().optional(),
   isActive: z.boolean().optional(),
 });
 
@@ -45,7 +56,12 @@ export async function PATCH(
   });
 
   return NextResponse.json({
-    product: { ...product, defaultPrice: Number(product.defaultPrice) },
+    product: {
+      ...product,
+      defaultPrice: Number(product.defaultPrice),
+      compareAtPrice: product.compareAtPrice !== null ? Number(product.compareAtPrice) : null,
+      costPrice: product.costPrice !== null ? Number(product.costPrice) : null,
+    },
   });
 }
 

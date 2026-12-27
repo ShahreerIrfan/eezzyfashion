@@ -9,9 +9,35 @@ const createProductSchema = z.object({
   sku: z.string().trim().min(1, "SKU is required").max(60),
   categoryId: z.string().nullable().optional(),
   defaultPrice: z.number().min(0, "Price cannot be negative"),
-  description: z.string().trim().max(500).nullable().optional(),
+  compareAtPrice: z.number().min(0).nullable().optional(),
+  costPrice: z.number().min(0).nullable().optional(),
+  stockQuantity: z.number().int().min(0).default(0),
+  brand: z.string().trim().max(80).nullable().optional(),
+  fabric: z.string().trim().max(80).nullable().optional(),
+  color: z.string().trim().max(80).nullable().optional(),
+  size: z.string().trim().max(80).nullable().optional(),
+  pattern: z.string().trim().max(80).nullable().optional(),
+  occasion: z.string().trim().max(80).nullable().optional(),
+  tags: z.string().trim().max(250).nullable().optional(),
+  imageUrl: z.string().trim().max(500).nullable().optional(),
+  description: z.string().trim().max(2000).nullable().optional(),
   isActive: z.boolean().default(true),
 });
+
+function serializeProduct<
+  T extends {
+    defaultPrice: unknown;
+    compareAtPrice: unknown;
+    costPrice: unknown;
+  },
+>(p: T) {
+  return {
+    ...p,
+    defaultPrice: Number(p.defaultPrice),
+    compareAtPrice: p.compareAtPrice !== null && p.compareAtPrice !== undefined ? Number(p.compareAtPrice) : null,
+    costPrice: p.costPrice !== null && p.costPrice !== undefined ? Number(p.costPrice) : null,
+  };
+}
 
 export async function GET(req: NextRequest) {
   const authRes = await requireAuth();
@@ -34,6 +60,7 @@ export async function GET(req: NextRequest) {
           OR: [
             { name: { contains: search, mode: "insensitive" as const } },
             { sku: { contains: search, mode: "insensitive" as const } },
+            { brand: { contains: search, mode: "insensitive" as const } },
           ],
         }
       : {}),
@@ -54,10 +81,7 @@ export async function GET(req: NextRequest) {
   ]);
 
   return NextResponse.json({
-    products: products.map((p) => ({
-      ...p,
-      defaultPrice: Number(p.defaultPrice),
-    })),
+    products: products.map(serializeProduct),
     total,
     page,
     limit,
@@ -95,6 +119,17 @@ export async function POST(req: NextRequest) {
       sku: parsed.data.sku,
       categoryId: parsed.data.categoryId || null,
       defaultPrice: parsed.data.defaultPrice,
+      compareAtPrice: parsed.data.compareAtPrice ?? null,
+      costPrice: parsed.data.costPrice ?? null,
+      stockQuantity: parsed.data.stockQuantity,
+      brand: parsed.data.brand || null,
+      fabric: parsed.data.fabric || null,
+      color: parsed.data.color || null,
+      size: parsed.data.size || null,
+      pattern: parsed.data.pattern || null,
+      occasion: parsed.data.occasion || null,
+      tags: parsed.data.tags || null,
+      imageUrl: parsed.data.imageUrl || null,
       description: parsed.data.description || null,
       isActive: parsed.data.isActive,
     },
@@ -110,7 +145,7 @@ export async function POST(req: NextRequest) {
   });
 
   return NextResponse.json(
-    { product: { ...product, defaultPrice: Number(product.defaultPrice) } },
+    { product: serializeProduct(product) },
     { status: 201 }
   );
 }
