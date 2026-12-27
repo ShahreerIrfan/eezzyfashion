@@ -21,9 +21,9 @@ import {
   Button,
   Input,
   Select,
-  Textarea,
   Toast,
 } from "@/components/ui";
+import { RichTextEditor } from "@/components/ui/RichTextEditor";
 
 interface CategoryOption {
   id: string;
@@ -288,13 +288,11 @@ export function AddProductClient({ user, categories }: AddProductClientProps) {
                   label="Description"
                   hint="Detailed fabric, sizing and care information"
                 />
-                <Textarea
+                <RichTextEditor
                   id="prod-desc"
-                  rows={4}
                   value={description}
-                  onChange={(e) => setDescription(e.target.value)}
+                  onChange={setDescription}
                   placeholder="Write a detailed product description..."
-                  className="rounded-xl px-4 py-3"
                 />
               </div>
             </div>

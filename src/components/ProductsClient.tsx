@@ -24,11 +24,11 @@ import {
   Modal,
   Select,
   TableSkeleton,
-  Textarea,
   Toast,
   cn,
 } from "@/components/ui";
 import { formatBDT } from "@/lib/calculations";
+import { RichTextEditor, stripHtmlTags } from "@/components/ui/RichTextEditor";
 
 interface ProductItem {
   id: string;
@@ -493,7 +493,7 @@ export function ProductsClient({ user }: { user: NavUser }) {
                           )}
                           {p.description && (
                             <p className="mt-0.5 line-clamp-1 max-w-md text-xs text-ink-muted">
-                              {p.description}
+                              {stripHtmlTags(p.description)}
                             </p>
                           )}
                         </div>
@@ -582,7 +582,7 @@ export function ProductsClient({ user }: { user: NavUser }) {
                   </p>
                 </div>
                 {p.description && (
-                  <p className="line-clamp-2 text-xs text-ink-muted">{p.description}</p>
+                  <p className="line-clamp-2 text-xs text-ink-muted">{stripHtmlTags(p.description)}</p>
                 )}
                 <div className="flex items-center justify-between">
                   <Badge variant={p.isActive ? "emerald" : "neutral"} dot>
@@ -768,11 +768,11 @@ export function ProductsClient({ user }: { user: NavUser }) {
             </legend>
             <div>
               <FieldLabel htmlFor="prod-desc">Description</FieldLabel>
-              <Textarea
+              <RichTextEditor
                 id="prod-desc"
-                rows={3}
                 value={description}
-                onChange={(e) => setDescription(e.target.value)}
+                onChange={setDescription}
+                minHeightClass="min-h-[120px]"
                 placeholder="Fabric, size range, or internal note (optional)"
               />
             </div>

@@ -20,7 +20,7 @@ const updateProductSchema = z.object({
   occasion: z.string().trim().max(80).nullable().optional(),
   tags: z.string().trim().max(250).nullable().optional(),
   imageUrl: z.string().trim().max(500).nullable().optional(),
-  description: z.string().trim().max(2000).nullable().optional(),
+  description: z.string().trim().max(10000).nullable().optional(),
   isActive: z.boolean().optional(),
 });
 
