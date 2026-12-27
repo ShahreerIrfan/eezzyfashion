@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -28,11 +28,6 @@ import {
 interface CategoryOption {
   id: string;
   name: string;
-}
-
-interface UploadedFileOption {
-  filename: string;
-  url: string;
 }
 
 interface AddProductClientProps {
@@ -80,18 +75,15 @@ export function AddProductClient({ user, categories }: AddProductClientProps) {
 
   // Organization & Fashion attributes
   const [categoryId, setCategoryId] = useState("");
-  const [brand, setBrand] = useState("EezzyFashion");
   const [fabric, setFabric] = useState("");
   const [color, setColor] = useState("");
   const [size, setSize] = useState("");
   const [pattern, setPattern] = useState("");
-  const [occasion, setOccasion] = useState("");
   const [tags, setTags] = useState("");
   const [isActive, setIsActive] = useState(true);
 
   // Media
   const [imageUrl, setImageUrl] = useState("");
-  const [uploadedFiles, setUploadedFiles] = useState<UploadedFileOption[]>([]);
   const [uploadingImage, setUploadingImage] = useState(false);
 
   // Pricing & inventory
@@ -108,19 +100,6 @@ export function AddProductClient({ user, categories }: AddProductClientProps) {
     setToast({ message, tone });
     setTimeout(() => setToast(null), 3200);
   }
-
-  useEffect(() => {
-    let active = true;
-    fetch("/api/uploads/products")
-      .then((res) => (res.ok ? res.json() : { files: [] }))
-      .then((data) => {
-        if (active) setUploadedFiles(data.files || []);
-      })
-      .catch(() => {});
-    return () => {
-      active = false;
-    };
-  }, []);
 
   async function handleImageUpload(file: File | null) {
     if (!file) return;
@@ -139,10 +118,6 @@ export function AddProductClient({ user, categories }: AddProductClientProps) {
         return;
       }
       setImageUrl(data.url);
-      setUploadedFiles((prev) => [
-        { filename: data.filename, url: data.url },
-        ...prev.filter((f) => f.url !== data.url),
-      ]);
       notify("Product image uploaded", "success");
     } catch {
       notify("Network error while uploading image", "error");
@@ -198,12 +173,10 @@ export function AddProductClient({ user, categories }: AddProductClientProps) {
           compareAtPrice: parsedCompare,
           costPrice: parsedCost,
           stockQuantity: parsedStock,
-          brand: brand.trim() || null,
           fabric: fabric.trim() || null,
           color: color.trim() || null,
           size: size.trim() || null,
           pattern: pattern.trim() || null,
-          occasion: occasion.trim() || null,
           tags: tags.trim() || null,
           imageUrl: imageUrl.trim() || null,
           description: description.trim() || null,
@@ -367,21 +340,6 @@ export function AddProductClient({ user, categories }: AddProductClientProps) {
 
               <div>
                 <FormFieldLabel
-                  htmlFor="prod-brand"
-                  label="Brand"
-                  hint="Collection or house brand"
-                />
-                <Input
-                  id="prod-brand"
-                  value={brand}
-                  onChange={(e) => setBrand(e.target.value)}
-                  placeholder="e.g. EezzyFashion"
-                  className="h-11 rounded-xl px-4"
-                />
-              </div>
-
-              <div>
-                <FormFieldLabel
                   htmlFor="prod-fabric"
                   label="Fabric / Material"
                   hint="Primary cloth or weave material"
@@ -467,27 +425,6 @@ export function AddProductClient({ user, categories }: AddProductClientProps) {
                   <option value="Jamdani Weave" />
                   <option value="Check / Striped" />
                 </datalist>
-              </div>
-
-              <div>
-                <FormFieldLabel
-                  htmlFor="prod-occasion"
-                  label="Occasion"
-                  hint="Recommended wear occasion"
-                />
-                <Select
-                  id="prod-occasion"
-                  value={occasion}
-                  onChange={(e) => setOccasion(e.target.value)}
-                  className="h-11 rounded-xl px-4"
-                >
-                  <option value="">Select Occasion</option>
-                  <option value="Casual">Casual / Daily Wear</option>
-                  <option value="Festive">Festive</option>
-                  <option value="Eid Collection">Eid Collection</option>
-                  <option value="Bridal">Bridal / Wedding</option>
-                  <option value="Formal">Formal</option>
-                </Select>
               </div>
 
               <div>
@@ -624,13 +561,13 @@ export function AddProductClient({ user, categories }: AddProductClientProps) {
               <div>
                 <h2 className="text-[15px] font-bold text-ink">Product Image &amp; Media</h2>
                 <p className="text-xs text-ink-muted">
-                  Upload a product image or select an existing uploaded image file
+                  Upload a product image (PNG, JPG, WEBP or GIF up to 5 MB)
                 </p>
               </div>
             </div>
 
-            <div className="grid grid-cols-1 gap-6 md:grid-cols-12">
-              <div className="md:col-span-6">
+            <div className="space-y-4">
+              <div>
                 <FormFieldLabel
                   htmlFor="prod-image-upload"
                   label="Upload Image File"
@@ -643,7 +580,7 @@ export function AddProductClient({ user, categories }: AddProductClientProps) {
                     const dropped = e.dataTransfer.files?.[0] || null;
                     void handleImageUpload(dropped);
                   }}
-                  className="flex flex-col items-center justify-center rounded-xl border border-dashed border-line-control bg-surface-tint px-4 py-6 text-center transition hover:border-brand/60"
+                  className="flex flex-col items-center justify-center rounded-xl border border-dashed border-line-control bg-surface-tint px-4 py-7 text-center transition hover:border-brand/60"
                 >
                   <input
                     ref={fileInputRef}
@@ -679,73 +616,31 @@ export function AddProductClient({ user, categories }: AddProductClientProps) {
                 </div>
               </div>
 
-              <div className="flex flex-col justify-between gap-4 md:col-span-6">
-                <div>
-                  <FormFieldLabel
-                    htmlFor="prod-image-select"
-                    label="Select Uploaded File"
-                    hint="Pick from previously uploaded product images"
+              {imageUrl && (
+                <div className="flex items-center gap-3 rounded-xl border border-line bg-surface-tint p-3">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={imageUrl}
+                    alt="Product preview"
+                    className="h-14 w-14 shrink-0 rounded-lg border border-line object-cover"
                   />
-                  <Select
-                    id="prod-image-select"
-                    value={uploadedFiles.some((f) => f.url === imageUrl) ? imageUrl : ""}
-                    onChange={(e) => setImageUrl(e.target.value)}
-                    className="h-11 rounded-xl px-4"
-                  >
-                    <option value="">
-                      {uploadedFiles.length > 0
-                        ? "Choose from uploaded files..."
-                        : "No uploaded files yet"}
-                    </option>
-                    {uploadedFiles.map((file) => (
-                      <option key={file.url} value={file.url}>
-                        {file.filename}
-                      </option>
-                    ))}
-                  </Select>
-                </div>
-
-                <div>
-                  <FormFieldLabel
-                    htmlFor="prod-image-url"
-                    label="Or Image URL"
-                    hint="Direct image URL if hosted externally"
-                  />
-                  <Input
-                    id="prod-image-url"
-                    value={imageUrl}
-                    onChange={(e) => setImageUrl(e.target.value)}
-                    placeholder="https://... or /api/uploads/products/..."
-                    className="h-11 rounded-xl px-4"
-                  />
-                </div>
-
-                {imageUrl && (
-                  <div className="flex items-center gap-3 rounded-xl border border-line bg-surface-tint p-2.5">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={imageUrl}
-                      alt="Product preview"
-                      className="h-14 w-14 shrink-0 rounded-lg border border-line object-cover"
-                    />
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-xs font-semibold text-ink">
-                        Image attached
-                      </p>
-                      <p className="truncate text-[11px] text-ink-muted">{imageUrl}</p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => setImageUrl("")}
-                      className="cursor-pointer rounded-lg p-1.5 text-ink-muted transition hover:bg-danger-soft hover:text-danger-ink"
-                      title="Remove image"
-                      aria-label="Remove image"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-xs font-semibold text-ink">
+                      Image uploaded
+                    </p>
+                    <p className="truncate text-[11px] text-ink-muted">{imageUrl}</p>
                   </div>
-                )}
-              </div>
+                  <button
+                    type="button"
+                    onClick={() => setImageUrl("")}
+                    className="cursor-pointer rounded-lg p-1.5 text-ink-muted transition hover:bg-danger-soft hover:text-danger-ink"
+                    title="Remove image"
+                    aria-label="Remove image"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                </div>
+              )}
             </div>
           </section>
 

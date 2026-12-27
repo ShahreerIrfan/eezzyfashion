@@ -486,9 +486,9 @@ export function ProductsClient({ user }: { user: NavUser }) {
                         )}
                         <div className="min-w-0">
                           <p className="font-semibold text-ink">{p.name}</p>
-                          {(p.brand || p.fabric || p.color || p.size) && (
+                          {(p.fabric || p.color || p.size) && (
                             <p className="mt-0.5 text-[11px] font-medium text-ink-subtle">
-                              {[p.brand, p.fabric, p.color, p.size].filter(Boolean).join(" · ")}
+                              {[p.fabric, p.color, p.size].filter(Boolean).join(" · ")}
                             </p>
                           )}
                           {p.description && (
