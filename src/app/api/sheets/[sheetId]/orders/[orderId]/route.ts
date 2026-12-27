@@ -43,7 +43,12 @@ export async function GET(
   if (authRes.error) return authRes.error;
 
   const order = await prisma.order.findFirst({
-    where: { id: orderId, sheetId, deletedAt: null },
+    where: {
+      id: orderId,
+      sheetId,
+      deletedAt: null,
+      ...(authRes.user.role !== "ADMIN" ? { createdById: authRes.user.id } : {}),
+    },
     include: {
       items: true,
       customValues: { include: { attribute: true } },
@@ -84,7 +89,12 @@ export async function PATCH(
   if (authRes.error) return authRes.error;
 
   const existing = await prisma.order.findFirst({
-    where: { id: orderId, sheetId, deletedAt: null },
+    where: {
+      id: orderId,
+      sheetId,
+      deletedAt: null,
+      ...(authRes.user.role !== "ADMIN" ? { createdById: authRes.user.id } : {}),
+    },
     include: { items: true },
   });
   if (!existing) {

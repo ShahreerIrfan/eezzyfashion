@@ -584,9 +584,15 @@ export function OrdersDashboard({ user, initialSheets }: OrdersDashboardProps) {
                 )}
                 <h2 className="text-sm font-semibold text-ink">{activeSheet.name}</h2>
               </div>
-              <span className="hidden rounded-full border border-line bg-surface px-2.5 py-0.5 text-[11px] font-semibold tabular-nums text-ink-muted sm:inline-flex">
-                {total.toLocaleString("en-BD")} {total === 1 ? "order" : "orders"}
-              </span>
+              {isAdmin ? (
+                <span className="hidden rounded-full border border-line bg-surface px-2.5 py-0.5 text-[11px] font-semibold tabular-nums text-ink-muted sm:inline-flex">
+                  {total.toLocaleString("en-BD")} {total === 1 ? "order" : "orders"}
+                </span>
+              ) : (
+                <span className="hidden rounded-full border border-line bg-surface px-2.5 py-0.5 text-[11px] font-semibold text-ink-muted sm:inline-flex">
+                  My orders
+                </span>
+              )}
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
@@ -724,9 +730,15 @@ export function OrdersDashboard({ user, initialSheets }: OrdersDashboardProps) {
               )}
             </div>
 
-            <span className="text-xs font-medium tabular-nums text-ink-subtle">
-              Showing {orders.length} of {total}
-            </span>
+            {isAdmin ? (
+              <span className="text-xs font-medium tabular-nums text-ink-subtle">
+                Showing {orders.length} of {total}
+              </span>
+            ) : (
+              <span className="text-xs font-medium text-ink-subtle">
+                Showing your created orders
+              </span>
+            )}
           </div>
 
           {/* Desktop Table */}

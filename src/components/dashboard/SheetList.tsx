@@ -20,7 +20,7 @@ export function SheetList({ sheets, isAdmin, onCreateSheet }: SheetListProps) {
             <tr className="border-b border-line bg-surface-tint text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
               <th className="px-5 py-3.5">Sheet</th>
               <th className="hidden px-4 py-3.5 md:table-cell">Description</th>
-              <th className="px-4 py-3.5">Orders</th>
+              {isAdmin && <th className="px-4 py-3.5">Orders</th>}
               <th className="px-5 py-3.5 text-right">Action</th>
             </tr>
           </thead>
@@ -49,12 +49,14 @@ export function SheetList({ sheets, isAdmin, onCreateSheet }: SheetListProps) {
                   <td className="hidden px-4 py-3.5 text-sm text-ink-muted md:table-cell">
                     {sheet.description || "Order management sheet"}
                   </td>
-                  <td className="whitespace-nowrap px-4 py-3.5 text-sm font-medium tabular-nums text-ink-soft">
-                    <span className="inline-flex items-center gap-1.5">
-                      <Package className="h-4 w-4 text-ink-muted" strokeWidth={1.65} />
-                      {sheet.orderCount} {sheet.orderCount === 1 ? "Order" : "Orders"}
-                    </span>
-                  </td>
+                  {isAdmin && (
+                    <td className="whitespace-nowrap px-4 py-3.5 text-sm font-medium tabular-nums text-ink-soft">
+                      <span className="inline-flex items-center gap-1.5">
+                        <Package className="h-4 w-4 text-ink-muted" strokeWidth={1.65} />
+                        {sheet.orderCount} {sheet.orderCount === 1 ? "Order" : "Orders"}
+                      </span>
+                    </td>
+                  )}
                   <td className="whitespace-nowrap px-5 py-3.5 text-right">
                     <Link
                       href={`/?sheetId=${sheet.id}`}

@@ -161,15 +161,17 @@ export function SheetCard({
             {sheet.description || "Order management sheet"}
           </p>
 
-          <div className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-line-control bg-surface px-2.5 py-0.5 text-[11.5px] font-medium tabular-nums text-ink-soft">
-            <Package
-              className="h-3 w-3 shrink-0 text-ink-muted"
-              strokeWidth={1.75}
-            />
-            <span>
-              {sheet.orderCount} {sheet.orderCount === 1 ? "Order" : "Orders"}
-            </span>
-          </div>
+          {isAdmin && (
+            <div className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-line-control bg-surface px-2.5 py-0.5 text-[11.5px] font-medium tabular-nums text-ink-soft">
+              <Package
+                className="h-3 w-3 shrink-0 text-ink-muted"
+                strokeWidth={1.75}
+              />
+              <span>
+                {sheet.orderCount} {sheet.orderCount === 1 ? "Order" : "Orders"}
+              </span>
+            </div>
+          )}
         </div>
 
         <Link

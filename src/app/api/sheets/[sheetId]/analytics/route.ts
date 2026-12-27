@@ -20,6 +20,7 @@ export async function GET(
     sheetId,
     deletedAt: null,
     isArchived: false,
+    ...(authRes.user.role !== "ADMIN" ? { createdById: authRes.user.id } : {}),
     ...(productId ? { items: { some: { productId } } } : {}),
     ...(dateFrom || dateTo
       ? {

@@ -45,7 +45,13 @@ export async function GET(req: NextRequest) {
     include: {
       _count: {
         select: {
-          orders: { where: { deletedAt: null, isArchived: false } },
+          orders: {
+            where: {
+              deletedAt: null,
+              isArchived: false,
+              ...(authRes.user.role !== "ADMIN" ? { createdById: authRes.user.id } : {}),
+            },
+          },
           members: true,
         },
       },

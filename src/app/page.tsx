@@ -33,7 +33,13 @@ export default async function HomePage({
       description: true,
       _count: {
         select: {
-          orders: { where: { deletedAt: null, isArchived: false } },
+          orders: {
+            where: {
+              deletedAt: null,
+              isArchived: false,
+              ...(session.user.role !== "ADMIN" ? { createdById: session.user.id } : {}),
+            },
+          },
         },
       },
     },

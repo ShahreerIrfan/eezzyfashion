@@ -201,10 +201,10 @@ export function DashboardHome({
           onCreateSheet={() => setCreateOpen(true)}
         />
 
-        {/* Summary Row (3 equal panels) */}
+        {/* Summary Row */}
         <section
           aria-label="Workspace summary"
-          className="grid grid-cols-1 gap-[clamp(12px,1vw,18px)] md:grid-cols-3"
+          className={`grid grid-cols-1 gap-[clamp(12px,1vw,18px)] ${isAdmin ? "md:grid-cols-3" : "md:grid-cols-2"}`}
         >
           <SummaryCard
             title="Accessible Sheets"
@@ -216,16 +216,18 @@ export function DashboardHome({
             imageHeight={331}
             priority
           />
-          <SummaryCard
-            title="Total Orders"
-            value={formatTwoDigit(totalOrders)}
-            subtitle={isAdmin ? "Across all sheets" : "Across assigned sheets"}
-            imageSrc="/eezzyfashion/illustrations/summary-total-orders.png"
-            imageAlt="Total orders illustration"
-            imageWidth={374}
-            imageHeight={377}
-            priority
-          />
+          {isAdmin && (
+            <SummaryCard
+              title="Total Orders"
+              value={formatTwoDigit(totalOrders)}
+              subtitle="Across all sheets"
+              imageSrc="/eezzyfashion/illustrations/summary-total-orders.png"
+              imageAlt="Total orders illustration"
+              imageWidth={374}
+              imageHeight={377}
+              priority
+            />
+          )}
           <SummaryCard
             title="Access Level"
             value={isAdmin ? "Admin" : "Editor"}
