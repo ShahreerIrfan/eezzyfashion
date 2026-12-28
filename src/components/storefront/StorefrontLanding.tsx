@@ -3,6 +3,7 @@
 import { useEffect, useSyncExternalStore } from "react";
 import { StorefrontHeader } from "./StorefrontHeader";
 import { StorefrontHero } from "./StorefrontHero";
+import { StorefrontHighlights } from "./StorefrontHighlights";
 import { WholesaleSareeSection } from "./WholesaleSareeSection";
 import { STOREFRONT_COPY, StorefrontLang } from "./storefront-content";
 import { SareeFilterOptions, StorefrontSareeProduct } from "@/lib/storefront";
@@ -76,6 +77,7 @@ export function StorefrontLanding({
       />
       <main>
         <StorefrontHero lang={lang} copy={copy} />
+        <StorefrontHighlights lang={lang} />
         <WholesaleSareeSection
           lang={lang}
           initialProducts={initialSarees}
