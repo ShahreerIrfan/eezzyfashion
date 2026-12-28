@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import Image from "next/image";
 import { ArrowRight, Minus, Package, Plus } from "lucide-react";
 import { formatBDT } from "@/lib/calculations";
@@ -27,6 +28,7 @@ export function SareeProductCard({
   const minQty = STOREFRONT_BULK_CONFIG.minQuantity;
   const maxQty = product.stockQuantity > 0 ? product.stockQuantity : undefined;
   const hasPrice = product.defaultPrice > 0;
+  const [draftValue, setDraftValue] = useState<string | null>(null);
 
   const isBelowMin = quantity < minQty;
   const isAboveStock = maxQty !== undefined && quantity > maxQty;
@@ -41,22 +43,25 @@ export function SareeProductCard({
   }
 
   function handleStep(delta: number) {
+    setDraftValue(null);
     const next = clampQuantity(quantity + delta);
     onQuantityChange(product.id, next);
   }
 
   function handleInputChange(val: string) {
-    if (val === "") {
-      onQuantityChange(product.id, minQty);
-      return;
+    const digits = val.replace(/[^\d]/g, "");
+    setDraftValue(digits);
+    if (digits === "") return;
+    const parsed = parseInt(digits, 10);
+    if (!Number.isNaN(parsed)) {
+      onQuantityChange(product.id, parsed);
     }
-    const parsed = parseInt(val, 10);
-    if (Number.isNaN(parsed)) return;
-    onQuantityChange(product.id, Math.max(1, parsed));
   }
 
   function handleInputBlur() {
-    onQuantityChange(product.id, clampQuantity(quantity));
+    const raw = draftValue !== null ? parseInt(draftValue || "0", 10) : quantity;
+    setDraftValue(null);
+    onQuantityChange(product.id, clampQuantity(raw));
   }
 
   const metaParts: string[] = [];
@@ -123,15 +128,15 @@ export function SareeProductCard({
           </button>
 
           <input
-            type="number"
+            type="text"
             inputMode="numeric"
-            min={minQty}
-            max={maxQty}
-            value={quantity}
+            pattern="[0-9]*"
+            value={draftValue !== null ? draftValue : String(quantity)}
+            onFocus={() => setDraftValue(String(quantity))}
             onChange={(e) => handleInputChange(e.target.value)}
             onBlur={handleInputBlur}
             aria-label={`${copy.bulkQuantityLabel} for ${product.name}`}
-            className="w-20 bg-transparent text-center text-sm font-bold tabular-nums text-[#101624] outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+            className="w-24 rounded-md bg-transparent px-2 py-1 text-center text-sm font-bold tabular-nums text-[#101624] outline-none transition focus:bg-[#FAF4EC]"
           />
 
           <button
@@ -163,7 +168,10 @@ export function SareeProductCard({
                 key={preset}
                 type="button"
                 disabled={disabled}
-                onClick={() => onQuantityChange(product.id, preset)}
+                onClick={() => {
+                  setDraftValue(null);
+                  onQuantityChange(product.id, preset);
+                }}
                 className={`h-8 cursor-pointer rounded-[7px] border text-[12px] font-semibold tabular-nums transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#064725]/40 disabled:cursor-not-allowed disabled:opacity-40 ${
                   selected
                     ? "border-[#064725] bg-[#064725] text-white"
