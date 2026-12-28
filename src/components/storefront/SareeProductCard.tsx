@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import Image from "next/image";
-import { ArrowRight, Minus, Package, Plus } from "lucide-react";
+import Link from "next/link";
+import { ArrowRight, Eye, Minus, Package, Plus } from "lucide-react";
 import { formatBDT } from "@/lib/calculations";
 import {
   STOREFRONT_BULK_CONFIG,
@@ -92,14 +93,23 @@ export function SareeProductCard({
           )}
         </div>
 
-        {/* Product Title & Length/SKU */}
+        {/* Product Title & Length/SKU + More Details */}
         <div className="mt-3.5">
           <h3 className="line-clamp-1 font-serif text-[18px] font-bold leading-snug text-[#064725]">
             {product.name}
           </h3>
-          <p className="mt-0.5 min-h-[18px] text-[13px] text-[#505B6B]">
-            {metaLine || product.sku}
-          </p>
+          <div className="mt-0.5 flex min-h-[22px] items-center justify-between gap-2">
+            <p className="truncate text-[13px] text-[#505B6B]">
+              {metaLine || product.sku}
+            </p>
+            <Link
+              href={`/saree/${encodeURIComponent(product.sku)}`}
+              className="inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-0.5 text-[12px] font-semibold text-[#064725] transition hover:bg-[#FFF8EF] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#064725]/40"
+            >
+              <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{copy.moreDetails}</span>
+            </Link>
+          </div>
         </div>
 
         {/* Wholesale Price */}
