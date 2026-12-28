@@ -167,11 +167,11 @@ export function SareeDetailClient({
           <span>{detailCopy.backToCollection}</span>
         </Link>
 
-        <div className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-10">
+        <div className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-stretch lg:gap-10">
           {/* Left: Product Image */}
-          <div className="lg:col-span-6">
-            <div className="relative aspect-[4/3.5] w-full overflow-hidden rounded-[20px] border border-[#E6DDD0] bg-white p-4 shadow-[0_6px_24px_rgba(20,30,22,0.05)]">
-              <div className="relative h-full w-full overflow-hidden rounded-[14px] bg-[#FAF4EC]">
+          <div className="flex lg:col-span-6">
+            <div className="flex aspect-[4/3.5] w-full flex-col overflow-hidden rounded-[20px] border border-[#E6DDD0] bg-white p-4 shadow-[0_6px_24px_rgba(20,30,22,0.05)] lg:aspect-auto lg:h-full">
+              <div className="relative h-full min-h-[320px] w-full flex-1 overflow-hidden rounded-[14px] bg-[#FAF4EC]">
                 {product.imageUrl ? (
                   <Image
                     src={product.imageUrl}
