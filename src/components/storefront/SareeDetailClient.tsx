@@ -158,7 +158,7 @@ export function SareeDetailClient({
         copy={headerCopy}
       />
 
-      <main className="mx-auto w-full max-w-[1460px] px-4 py-8 sm:px-6 sm:py-10 lg:px-10 lg:py-12">
+      <main className="mx-auto w-full max-w-[1460px] px-4 py-6 sm:px-6 sm:py-8 lg:px-10 lg:py-9">
         <Link
           href="/#saree"
           className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#064725] transition hover:underline"
@@ -167,18 +167,18 @@ export function SareeDetailClient({
           <span>{detailCopy.backToCollection}</span>
         </Link>
 
-        <div className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-stretch lg:gap-10">
+        <div className="mt-5 grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-stretch lg:gap-8">
           {/* Left: Product Image */}
-          <div className="flex lg:col-span-6">
-            <div className="flex aspect-[4/3.5] w-full flex-col overflow-hidden rounded-[20px] border border-[#E6DDD0] bg-white p-4 shadow-[0_6px_24px_rgba(20,30,22,0.05)] lg:aspect-auto lg:h-full">
-              <div className="relative h-full min-h-[320px] w-full flex-1 overflow-hidden rounded-[14px] bg-[#FAF4EC]">
+          <div className="flex lg:col-span-5">
+            <div className="flex aspect-[4/3.2] w-full flex-col overflow-hidden rounded-[20px] border border-[#E6DDD0] bg-white p-3.5 shadow-[0_6px_24px_rgba(20,30,22,0.05)] lg:aspect-auto lg:h-full lg:max-h-[540px]">
+              <div className="relative h-full min-h-[280px] w-full flex-1 overflow-hidden rounded-[14px] bg-[#FAF4EC]">
                 {product.imageUrl ? (
                   <Image
                     src={product.imageUrl}
                     alt={`${product.name} (${product.sku})`}
                     fill
                     priority
-                    sizes="(max-width: 1024px) 94vw, 45vw"
+                    sizes="(max-width: 1024px) 94vw, 40vw"
                     className="object-contain p-3"
                   />
                 ) : (
@@ -191,29 +191,31 @@ export function SareeDetailClient({
           </div>
 
           {/* Right: Details & Bulk Order Controls */}
-          <div className="flex flex-col justify-between lg:col-span-6">
+          <div className="flex flex-col justify-between lg:col-span-7">
             <div>
-              <div className="inline-flex items-center rounded-[5px] bg-[#f5e4bb] px-3 py-1 text-[11.5px] font-bold uppercase tracking-[0.075em] text-[#073c22]">
-                {detailCopy.collectionBadge}
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="inline-flex items-center rounded-[5px] bg-[#f5e4bb] px-3 py-1 text-[11px] font-bold uppercase tracking-[0.075em] text-[#073c22]">
+                  {detailCopy.collectionBadge}
+                </div>
               </div>
 
               <h1
-                className={`mt-3 font-bold text-[#064725] ${
+                className={`mt-2.5 font-bold text-[#064725] ${
                   lang === "bn"
-                    ? "font-bengali text-3xl sm:text-4xl"
-                    : "font-serif text-3xl tracking-[-0.02em] sm:text-4xl"
+                    ? "font-bengali text-2xl sm:text-3xl"
+                    : "font-serif text-2xl tracking-[-0.02em] sm:text-3xl"
                 }`}
               >
                 {product.name}
               </h1>
 
               {/* Price Panel */}
-              <div className="mt-5 flex flex-wrap items-baseline justify-between gap-4 rounded-2xl border border-[#E6DDD0] bg-white px-5 py-4 shadow-[0_2px_10px_rgba(20,30,22,0.03)]">
+              <div className="mt-3.5 flex flex-wrap items-baseline justify-between gap-4 rounded-xl border border-[#E6DDD0] bg-white px-4 py-3 shadow-[0_2px_10px_rgba(20,30,22,0.03)]">
                 <div>
-                  <p className="text-xs font-medium text-[#505B6B]">
+                  <p className="text-[11.5px] font-medium text-[#505B6B]">
                     {sectionCopy.wholesalePriceLabel}
                   </p>
-                  <p className="mt-0.5 text-2xl font-bold tabular-nums text-[#064725]">
+                  <p className="mt-0.5 text-xl font-bold tabular-nums text-[#064725]">
                     {hasPrice
                       ? formatBDT(product.defaultPrice)
                       : sectionCopy.priceOnRequest}
@@ -229,21 +231,21 @@ export function SareeDetailClient({
                 )}
               </div>
 
-              {/* Specifications */}
-              <div className="mt-6">
-                <h2 className="text-xs font-bold uppercase tracking-wider text-[#505B6B]">
+              {/* Specifications (compact row & columns) */}
+              <div className="mt-4">
+                <h2 className="text-[11px] font-bold uppercase tracking-wider text-[#505B6B]">
                   {detailCopy.attributesTitle}
                 </h2>
-                <dl className="mt-2.5 grid grid-cols-2 gap-3 sm:grid-cols-3">
+                <dl className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
                   {specs.map((spec) => (
                     <div
                       key={spec.label}
-                      className="rounded-xl border border-[#E6DDD0] bg-white px-3.5 py-2.5"
+                      className="rounded-xl border border-[#E6DDD0] bg-white px-3 py-2"
                     >
-                      <dt className="text-[11px] font-medium text-[#64748B]">
+                      <dt className="text-[10.5px] font-medium text-[#64748B]">
                         {spec.label}
                       </dt>
-                      <dd className="mt-0.5 text-sm font-semibold text-[#101624]">
+                      <dd className="mt-0.5 truncate text-xs font-semibold text-[#101624]" title={spec.value}>
                         {spec.value}
                       </dd>
                     </div>
@@ -251,25 +253,25 @@ export function SareeDetailClient({
                 </dl>
               </div>
 
-              {/* Description */}
-              <div className="mt-6">
-                <h2 className="text-xs font-bold uppercase tracking-wider text-[#505B6B]">
+              {/* Description (2-column list layout) */}
+              <div className="mt-4">
+                <h2 className="text-[11px] font-bold uppercase tracking-wider text-[#505B6B]">
                   {detailCopy.descriptionTitle}
                 </h2>
                 {product.description ? (
                   <div
-                    className="mt-2 text-sm leading-relaxed text-[#303640] [&_a]:text-[#064725] [&_a]:underline [&_h3]:mb-1 [&_h3]:font-serif [&_h3]:text-base [&_h3]:font-bold [&_ol]:my-1.5 [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:mb-2 [&_ul]:my-1.5 [&_ul]:list-disc [&_ul]:pl-5"
+                    className="mt-1.5 text-[13px] leading-relaxed text-[#303640] [&_a]:text-[#064725] [&_a]:underline [&_h3]:mb-1 [&_h3]:font-serif [&_h3]:text-sm [&_h3]:font-bold [&_ol]:my-1.5 [&_ol]:grid [&_ol]:grid-cols-1 [&_ol]:list-decimal [&_ol]:gap-x-6 [&_ol]:gap-y-1 [&_ol]:pl-5 sm:[&_ol]:grid-cols-2 [&_p]:mb-1.5 [&_ul]:my-1.5 [&_ul]:grid [&_ul]:grid-cols-1 [&_ul]:list-disc [&_ul]:gap-x-6 [&_ul]:gap-y-1 [&_ul]:pl-5 sm:[&_ul]:grid-cols-2"
                     dangerouslySetInnerHTML={{ __html: product.description }}
                   />
                 ) : (
-                  <p className="mt-2 text-sm leading-relaxed text-[#303640]">
+                  <p className="mt-1.5 text-[13px] leading-relaxed text-[#303640]">
                     {detailCopy.defaultDescription}
                   </p>
                 )}
               </div>
 
               {/* Bulk Quantity Box */}
-              <div className="mt-6 rounded-2xl border border-[#E6DDD0] bg-white p-5 shadow-[0_4px_16px_rgba(20,30,22,0.04)]">
+              <div className="mt-4 rounded-2xl border border-[#E6DDD0] bg-white p-4 shadow-[0_4px_16px_rgba(20,30,22,0.04)]">
                 <p className="mb-2 text-xs font-semibold text-[#505B6B]">
                   {sectionCopy.bulkQuantityLabel}
                 </p>
