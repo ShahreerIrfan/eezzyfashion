@@ -41,6 +41,22 @@ export async function PATCH(
     );
   }
 
+  if (parsed.data.sku) {
+    const skuCollision = await prisma.product.findFirst({
+      where: {
+        sku: parsed.data.sku,
+        id: { not: productId },
+      },
+      select: { id: true },
+    });
+    if (skuCollision) {
+      return NextResponse.json(
+        { error: "Another product with this SKU already exists" },
+        { status: 409 }
+      );
+    }
+  }
+
   const product = await prisma.product.update({
     where: { id: productId },
     data: parsed.data,

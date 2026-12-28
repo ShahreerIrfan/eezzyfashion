@@ -30,9 +30,29 @@ interface CategoryOption {
   name: string;
 }
 
+export interface ProductFormInitialData {
+  id: string;
+  name: string;
+  sku: string;
+  categoryId: string | null;
+  defaultPrice: number;
+  compareAtPrice: number | null;
+  costPrice: number | null;
+  stockQuantity: number;
+  fabric: string | null;
+  color: string | null;
+  size: string | null;
+  pattern: string | null;
+  tags: string | null;
+  imageUrl: string | null;
+  description: string | null;
+  isActive: boolean;
+}
+
 interface AddProductClientProps {
   user: NavUser;
   categories: CategoryOption[];
+  initialProduct?: ProductFormInitialData;
 }
 
 function FormFieldLabel({
@@ -64,33 +84,50 @@ function FormFieldLabel({
   );
 }
 
-export function AddProductClient({ user, categories }: AddProductClientProps) {
+export function AddProductClient({
+  user,
+  categories,
+  initialProduct,
+}: AddProductClientProps) {
   const router = useRouter();
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const isEdit = Boolean(initialProduct);
 
   // Basic info
-  const [name, setName] = useState("");
-  const [sku, setSku] = useState("");
-  const [description, setDescription] = useState("");
+  const [name, setName] = useState(initialProduct?.name ?? "");
+  const [sku, setSku] = useState(initialProduct?.sku ?? "");
+  const [description, setDescription] = useState(initialProduct?.description ?? "");
 
   // Organization & Fashion attributes
-  const [categoryId, setCategoryId] = useState("");
-  const [fabric, setFabric] = useState("");
-  const [color, setColor] = useState("");
-  const [size, setSize] = useState("");
-  const [pattern, setPattern] = useState("");
-  const [tags, setTags] = useState("");
-  const [isActive, setIsActive] = useState(true);
+  const [categoryId, setCategoryId] = useState(initialProduct?.categoryId ?? "");
+  const [fabric, setFabric] = useState(initialProduct?.fabric ?? "");
+  const [color, setColor] = useState(initialProduct?.color ?? "");
+  const [size, setSize] = useState(initialProduct?.size ?? "");
+  const [pattern, setPattern] = useState(initialProduct?.pattern ?? "");
+  const [tags, setTags] = useState(initialProduct?.tags ?? "");
+  const [isActive, setIsActive] = useState(initialProduct?.isActive ?? true);
 
   // Media
-  const [imageUrl, setImageUrl] = useState("");
+  const [imageUrl, setImageUrl] = useState(initialProduct?.imageUrl ?? "");
   const [uploadingImage, setUploadingImage] = useState(false);
 
   // Pricing & inventory
-  const [defaultPrice, setDefaultPrice] = useState("");
-  const [compareAtPrice, setCompareAtPrice] = useState("");
-  const [costPrice, setCostPrice] = useState("");
-  const [stockQuantity, setStockQuantity] = useState("0");
+  const [defaultPrice, setDefaultPrice] = useState(
+    initialProduct ? String(initialProduct.defaultPrice) : ""
+  );
+  const [compareAtPrice, setCompareAtPrice] = useState(
+    initialProduct?.compareAtPrice !== null && initialProduct?.compareAtPrice !== undefined
+      ? String(initialProduct.compareAtPrice)
+      : ""
+  );
+  const [costPrice, setCostPrice] = useState(
+    initialProduct?.costPrice !== null && initialProduct?.costPrice !== undefined
+      ? String(initialProduct.costPrice)
+      : ""
+  );
+  const [stockQuantity, setStockQuantity] = useState(
+    initialProduct ? String(initialProduct.stockQuantity) : "0"
+  );
 
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -162,8 +199,10 @@ export function AddProductClient({ user, categories }: AddProductClientProps) {
 
     setSaving(true);
     try {
-      const res = await fetch("/api/products", {
-        method: "POST",
+      const endpoint = isEdit ? `/api/products/${initialProduct!.id}` : "/api/products";
+      const method = isEdit ? "PATCH" : "POST";
+      const res = await fetch(endpoint, {
+        method,
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           name: name.trim(),
@@ -185,11 +224,16 @@ export function AddProductClient({ user, categories }: AddProductClientProps) {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setError(data.error || "Could not create product.");
+        setError(data.error || (isEdit ? "Could not update product." : "Could not create product."));
         return;
       }
 
-      notify(`Product "${data.product?.name || name}" created`, "success");
+      notify(
+        isEdit
+          ? `Product "${data.product?.name || name}" updated`
+          : `Product "${data.product?.name || name}" created`,
+        "success"
+      );
       router.push("/products");
       router.refresh();
     } catch {
@@ -218,10 +262,12 @@ export function AddProductClient({ user, categories }: AddProductClientProps) {
             Back to Products
           </Link>
           <h1 className="mt-2 text-2xl font-bold tracking-tight text-ink sm:text-[26px]">
-            Add New Product
+            {isEdit ? "Edit Product" : "Add New Product"}
           </h1>
           <p className="mt-1 text-sm text-ink-muted">
-            Fill in the details to create a new product listing
+            {isEdit
+              ? "Update product details, pricing, fashion attributes and image"
+              : "Fill in the details to create a new product listing"}
           </p>
         </div>
 
@@ -659,7 +705,7 @@ export function AddProductClient({ user, categories }: AddProductClientProps) {
                 loading={saving}
                 leftIcon={<Check className="h-4 w-4" />}
               >
-                Create Product
+                {isEdit ? "Save Changes" : "Create Product"}
               </Button>
             </div>
           </div>

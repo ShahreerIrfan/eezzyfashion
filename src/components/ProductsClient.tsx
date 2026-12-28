@@ -18,17 +18,13 @@ import { AppShell, NavUser } from "@/components/AppShell";
 import {
   Badge,
   Button,
-  Drawer,
-  FieldLabel,
-  Input,
   Modal,
-  Select,
   TableSkeleton,
   Toast,
   cn,
 } from "@/components/ui";
 import { formatBDT } from "@/lib/calculations";
-import { RichTextEditor, stripHtmlTags } from "@/components/ui/RichTextEditor";
+import { stripHtmlTags } from "@/components/ui/RichTextEditor";
 
 interface ProductItem {
   id: string;
@@ -70,17 +66,6 @@ export function ProductsClient({ user }: { user: NavUser }) {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
 
-  // Add / Edit drawer
-  const [drawerOpen, setDrawerOpen] = useState(false);
-  const [editing, setEditing] = useState<ProductItem | null>(null);
-  const [name, setName] = useState("");
-  const [sku, setSku] = useState("");
-  const [categoryId, setCategoryId] = useState("");
-  const [defaultPrice, setDefaultPrice] = useState("");
-  const [description, setDescription] = useState("");
-  const [saving, setSaving] = useState(false);
-  const [formError, setFormError] = useState<string | null>(null);
-
   // Import modal
   const [importOpen, setImportOpen] = useState(false);
   const [importing, setImporting] = useState(false);
@@ -89,7 +74,6 @@ export function ProductsClient({ user }: { user: NavUser }) {
   const [importResult, setImportResult] = useState<ImportResult | null>(null);
 
   const [toast, setToast] = useState<{ message: string; tone: "success" | "error" } | null>(null);
-  const nameInputRef = useRef<HTMLInputElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   function notify(message: string, tone: "success" | "error" = "success") {
@@ -161,75 +145,6 @@ export function ProductsClient({ user }: { user: NavUser }) {
       active = false;
     };
   }, [search, status, categoryFilter, page]);
-
-  useEffect(() => {
-    if (drawerOpen) {
-      const id = requestAnimationFrame(() => nameInputRef.current?.focus());
-      return () => cancelAnimationFrame(id);
-    }
-  }, [drawerOpen]);
-
-  function openEdit(p: ProductItem) {
-    setEditing(p);
-    setFormError(null);
-    setName(p.name);
-    setSku(p.sku);
-    setCategoryId(p.category?.id || "");
-    setDefaultPrice(String(p.defaultPrice));
-    setDescription(p.description || "");
-    setDrawerOpen(true);
-  }
-
-  async function handleSave(e: React.FormEvent) {
-    e.preventDefault();
-    const trimmedName = name.trim();
-    const trimmedSku = sku.trim();
-    const priceNum = Number(defaultPrice);
-
-    if (!trimmedName) {
-      setFormError("Enter a product name.");
-      nameInputRef.current?.focus();
-      return;
-    }
-    if (!trimmedSku) {
-      setFormError("Enter a unique SKU code.");
-      return;
-    }
-    if (!Number.isFinite(priceNum) || priceNum < 0) {
-      setFormError("Price must be 0 or higher.");
-      return;
-    }
-
-    setFormError(null);
-    setSaving(true);
-    try {
-      const url = editing ? `/api/products/${editing.id}` : "/api/products";
-      const method = editing ? "PATCH" : "POST";
-      const res = await fetch(url, {
-        method,
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name: trimmedName,
-          sku: trimmedSku,
-          categoryId: categoryId || null,
-          defaultPrice: priceNum,
-          description: description.trim() || null,
-        }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        setFormError(data.error || "Could not save product.");
-        return;
-      }
-      setDrawerOpen(false);
-      notify(editing ? `Updated "${trimmedName}"` : `Added "${trimmedName}"`, "success");
-      fetchProducts();
-    } catch {
-      setFormError("Network error while saving product.");
-    } finally {
-      setSaving(false);
-    }
-  }
 
   async function handleToggleStatus(p: ProductItem) {
     try {
@@ -518,14 +433,13 @@ export function ProductsClient({ user }: { user: NavUser }) {
                     {user.role === "ADMIN" && (
                       <td className="whitespace-nowrap px-5 py-3.5 text-right align-top">
                         <div className="inline-flex items-center gap-1">
-                          <button
-                            type="button"
-                            onClick={() => openEdit(p)}
+                          <Link
+                            href={`/products/edit?id=${p.id}`}
                             aria-label={`Edit ${p.name}`}
-                            className="cursor-pointer rounded-md p-1.5 text-ink-subtle transition hover:bg-surface-sunken hover:text-ink"
+                            className="inline-flex cursor-pointer rounded-md p-1.5 text-ink-subtle transition hover:bg-surface-sunken hover:text-ink"
                           >
                             <Edit2 className="h-3.5 w-3.5" />
-                          </button>
+                          </Link>
                           <button
                             type="button"
                             onClick={() => handleToggleStatus(p)}
@@ -590,13 +504,12 @@ export function ProductsClient({ user }: { user: NavUser }) {
                   </Badge>
                   {user.role === "ADMIN" && (
                     <div className="flex items-center gap-1">
-                      <button
-                        type="button"
-                        onClick={() => openEdit(p)}
+                      <Link
+                        href={`/products/edit?id=${p.id}`}
                         className="cursor-pointer rounded-md px-2 py-1 text-xs font-medium text-ink-soft hover:bg-surface-sunken"
                       >
                         Edit
-                      </button>
+                      </Link>
                       <button
                         type="button"
                         onClick={() => handleToggleStatus(p)}
@@ -641,144 +554,6 @@ export function ProductsClient({ user }: { user: NavUser }) {
           </div>
         )}
       </div>
-
-      {/* Add / Edit Product Drawer */}
-      <Drawer
-        open={drawerOpen}
-        onClose={() => !saving && setDrawerOpen(false)}
-        title={editing ? "Edit product" : "Add product"}
-        description={
-          editing
-            ? `Updating ${editing.sku}. Existing orders keep their saved prices.`
-            : "Added to the global catalogue and available in every sheet."
-        }
-        widthClass="max-w-md"
-        footer={
-          <div className="flex items-center justify-end gap-2.5">
-            <Button
-              variant="outline"
-              size="md"
-              onClick={() => setDrawerOpen(false)}
-              disabled={saving}
-            >
-              Cancel
-            </Button>
-            <Button
-              type="submit"
-              form="product-drawer-form"
-              variant="primary"
-              size="md"
-              loading={saving}
-            >
-              {saving ? "Saving..." : editing ? "Save changes" : "Add product"}
-            </Button>
-          </div>
-        }
-      >
-        <form id="product-drawer-form" onSubmit={handleSave} className="space-y-6" noValidate>
-          {formError && (
-            <div
-              role="alert"
-              className="rounded-lg border border-danger-border bg-danger-soft px-3.5 py-2.5 text-xs font-medium text-danger-ink"
-            >
-              {formError}
-            </div>
-          )}
-
-          {/* Group: Identity */}
-          <fieldset className="space-y-4">
-            <legend className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
-              Product details
-            </legend>
-            <div>
-              <FieldLabel htmlFor="prod-name" required>
-                Name
-              </FieldLabel>
-              <Input
-                ref={nameInputRef}
-                id="prod-name"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="e.g. Jamdani Sharee"
-              />
-            </div>
-            <div>
-              <FieldLabel htmlFor="prod-sku" required>
-                SKU / code
-              </FieldLabel>
-              <Input
-                id="prod-sku"
-                value={sku}
-                onChange={(e) => setSku(e.target.value)}
-                placeholder="e.g. HD-2014"
-                className="font-mono"
-              />
-            </div>
-          </fieldset>
-
-          {/* Group: Pricing & Category */}
-          <fieldset className="space-y-4 border-t border-line-soft pt-5">
-            <legend className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
-              Pricing & grouping
-            </legend>
-            <div>
-              <FieldLabel htmlFor="prod-price" required>
-                Default sale price
-              </FieldLabel>
-              <div className="relative">
-                <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-semibold text-ink-muted">
-                  ৳
-                </span>
-                <input
-                  id="prod-price"
-                  type="number"
-                  min={0}
-                  step="0.01"
-                  value={defaultPrice}
-                  onChange={(e) => setDefaultPrice(e.target.value)}
-                  placeholder="0.00"
-                  className="h-10 w-full rounded-xl border border-line-strong bg-surface pl-8 pr-3.5 text-sm font-medium tabular-nums text-ink placeholder:text-ink-subtle/75 focus:border-brand focus:outline-none focus:ring-3 focus:ring-brand/15"
-                />
-              </div>
-              <p className="mt-1 text-xs text-ink-muted">
-                Used as the default unit price in new orders.
-              </p>
-            </div>
-            <div>
-              <FieldLabel htmlFor="prod-category">Category</FieldLabel>
-              <Select
-                id="prod-category"
-                value={categoryId}
-                onChange={(e) => setCategoryId(e.target.value)}
-              >
-                <option value="">Uncategorized</option>
-                {categories.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-              </Select>
-            </div>
-          </fieldset>
-
-          {/* Group: Notes */}
-          <fieldset className="space-y-3 border-t border-line-soft pt-5">
-            <legend className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
-              Notes
-            </legend>
-            <div>
-              <FieldLabel htmlFor="prod-desc">Description</FieldLabel>
-              <RichTextEditor
-                id="prod-desc"
-                value={description}
-                onChange={setDescription}
-                minHeightClass="min-h-[120px]"
-                placeholder="Fabric, size range, or internal note (optional)"
-              />
-            </div>
-          </fieldset>
-        </form>
-      </Drawer>
 
       {/* Import CSV / Excel Modal */}
       <Modal
