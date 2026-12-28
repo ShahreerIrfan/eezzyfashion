@@ -70,7 +70,7 @@ export function AppShell({
   }, [profileOpen, mobileOpen]);
 
   const workspaceItems = [
-    { href: "/", label: "Dashboard", icon: LayoutDashboard },
+    { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
     { href: "/products", label: "Products", icon: Package },
   ];
 
@@ -90,7 +90,9 @@ export function AppShell({
   }) => {
     const Icon = item.icon;
     const active =
-      item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
+      item.href === "/dashboard"
+        ? pathname === "/dashboard"
+        : pathname.startsWith(item.href);
 
     return (
       <Link
@@ -153,7 +155,7 @@ export function AppShell({
         {/* Brand */}
         <div className="flex h-16 items-center justify-between border-b border-white/10 px-4">
           <Link
-            href="/"
+            href="/dashboard"
             className={cn(
               "flex min-w-0 items-center gap-3 overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-glow/60",
               collapsed && "mx-auto"

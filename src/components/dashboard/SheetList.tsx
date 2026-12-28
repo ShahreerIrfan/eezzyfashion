@@ -59,7 +59,7 @@ export function SheetList({ sheets, isAdmin, onCreateSheet }: SheetListProps) {
                   )}
                   <td className="whitespace-nowrap px-5 py-3.5 text-right">
                     <Link
-                      href={`/?sheetId=${sheet.id}`}
+                      href={`/dashboard?sheetId=${sheet.id}`}
                       className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand transition hover:text-brand-hover hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
                     >
                       Open Sheet

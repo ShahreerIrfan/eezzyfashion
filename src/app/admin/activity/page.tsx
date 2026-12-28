@@ -39,7 +39,7 @@ function formatDhakaTime(date: Date): string {
 export default async function AdminActivityPage() {
   const session = await auth();
   if (!session?.user?.id) redirect("/login");
-  if (session.user.role !== "ADMIN") redirect("/");
+  if (session.user.role !== "ADMIN") redirect("/dashboard");
 
   const logs = await prisma.activityLog.findMany({
     orderBy: { createdAt: "desc" },

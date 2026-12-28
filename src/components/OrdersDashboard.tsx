@@ -569,7 +569,7 @@ export function OrdersDashboard({ user, initialSheets }: OrdersDashboardProps) {
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line bg-surface-tint/50 px-5 py-3.5">
             <div className="flex items-center gap-3">
               <Link
-                href="/"
+                href="/dashboard"
                 className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-line bg-surface px-2.5 text-xs font-medium text-ink-muted transition hover:border-line-strong hover:text-ink"
               >
                 <ArrowLeft className="h-3.5 w-3.5" />

@@ -25,7 +25,7 @@ export default function LoginPage() {
       if (res?.error) {
         setError("Invalid email or password, or account is disabled.");
       } else {
-        router.push("/");
+        router.push("/dashboard");
         router.refresh();
       }
     } catch {

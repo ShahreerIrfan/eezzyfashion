@@ -42,7 +42,7 @@ export function SheetCard({
 }: SheetCardProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const folder = getSheetFolderAsset(sheet);
-  const href = `/?sheetId=${sheet.id}`;
+  const href = `/dashboard?sheetId=${sheet.id}`;
 
   useEffect(() => {
     if (!menuOpen) return;

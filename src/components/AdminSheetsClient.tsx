@@ -921,7 +921,7 @@ export function AdminSheetsClient({ user }: { user: NavUser }) {
                               className="animate-scale-in absolute right-0 z-20 mt-1 w-48 rounded-lg border border-line bg-surface p-1 shadow-[var(--shadow-elevated)]"
                             >
                               <Link
-                                href={`/?sheetId=${s.id}`}
+                                href={`/dashboard?sheetId=${s.id}`}
                                 role="menuitem"
                                 onClick={() => setOpenMenuId(null)}
                                 className="flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-xs font-medium text-ink transition hover:bg-surface-tint"
@@ -1108,7 +1108,7 @@ export function AdminSheetsClient({ user }: { user: NavUser }) {
                       </>
                     )}
                     <Link
-                      href={`/?sheetId=${selectedSheet.id}`}
+                      href={`/dashboard?sheetId=${selectedSheet.id}`}
                       className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-line-strong bg-surface px-3 text-xs font-semibold text-ink transition hover:border-brand/50 hover:bg-surface-tint hover:text-brand"
                     >
                       Open orders
