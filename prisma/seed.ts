@@ -1,7 +1,5 @@
 import { PrismaClient, UserRole } from "@prisma/client";
 import bcrypt from "bcryptjs";
-import fs from "fs";
-import path from "path";
 
 const prisma = new PrismaClient();
 
@@ -54,45 +52,6 @@ async function main() {
       update: {},
       create: { name: catName, slug },
     });
-  }
-
-  // Seed Sharee products from public/products/sharee
-  const shareeCategory = await prisma.productCategory.findUnique({
-    where: { slug: "sharee" },
-    select: { id: true },
-  });
-
-  const shareeDir = path.join(process.cwd(), "public", "products", "sharee");
-  if (fs.existsSync(shareeDir)) {
-    const imageFiles = fs
-      .readdirSync(shareeDir)
-      .filter((f) => /\.(png|jpe?g|webp)$/i.test(f))
-      .sort();
-
-    for (const filename of imageFiles) {
-      const sku = filename.replace(/\.[^.]+$/, "");
-      const imageUrl = `/products/sharee/${filename}`;
-      const productName = `Sharee ${sku}`;
-
-      await prisma.product.upsert({
-        where: { sku },
-        update: {
-          imageUrl,
-        },
-        create: {
-          name: productName,
-          sku,
-          categoryId: shareeCategory?.id ?? null,
-          defaultPrice: 0,
-          brand: "EezzyFashion",
-          size: "12 Haat",
-          imageUrl,
-          isActive: true,
-        },
-      });
-    }
-
-    console.log(`Seeded ${imageFiles.length} Sharee products.`);
   }
 
   console.log("Seeded default sheets and product categories.");
