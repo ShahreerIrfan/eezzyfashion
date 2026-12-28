@@ -3,7 +3,9 @@
 import { useEffect, useSyncExternalStore } from "react";
 import { StorefrontHeader } from "./StorefrontHeader";
 import { StorefrontHero } from "./StorefrontHero";
+import { WholesaleSareeSection } from "./WholesaleSareeSection";
 import { STOREFRONT_COPY, StorefrontLang } from "./storefront-content";
+import { SareeFilterOptions, StorefrontSareeProduct } from "@/lib/storefront";
 
 const LANG_STORAGE_KEY = "eezzyfashion_storefront_lang";
 const LANG_CHANGE_EVENT = "eezzyfashion-lang-change";
@@ -30,7 +32,19 @@ function getServerLang(): StorefrontLang {
   return "en";
 }
 
-export function StorefrontLanding() {
+interface StorefrontLandingProps {
+  initialSarees: StorefrontSareeProduct[];
+  initialHasMore: boolean;
+  initialFilters: SareeFilterOptions;
+  initialLoadError?: boolean;
+}
+
+export function StorefrontLanding({
+  initialSarees,
+  initialHasMore,
+  initialFilters,
+  initialLoadError = false,
+}: StorefrontLandingProps) {
   const lang = useSyncExternalStore(subscribeLang, getClientLang, getServerLang);
 
   useEffect(() => {
@@ -62,6 +76,13 @@ export function StorefrontLanding() {
       />
       <main>
         <StorefrontHero lang={lang} copy={copy} />
+        <WholesaleSareeSection
+          lang={lang}
+          initialProducts={initialSarees}
+          initialHasMore={initialHasMore}
+          initialFilters={initialFilters}
+          initialLoadError={initialLoadError}
+        />
       </main>
     </div>
   );
