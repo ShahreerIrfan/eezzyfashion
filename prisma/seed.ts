@@ -54,6 +54,26 @@ async function main() {
     });
   }
 
+  // Upgrade any existing /products/sharee/*.png image URLs to .webp
+  const legacyShareeImages = await prisma.product.findMany({
+    where: {
+      imageUrl: { startsWith: "/products/sharee/", endsWith: ".png" },
+    },
+    select: { id: true, imageUrl: true },
+  });
+
+  for (const prod of legacyShareeImages) {
+    if (!prod.imageUrl) continue;
+    await prisma.product.update({
+      where: { id: prod.id },
+      data: { imageUrl: prod.imageUrl.replace(/\.png$/i, ".webp") },
+    });
+  }
+
+  if (legacyShareeImages.length > 0) {
+    console.log(`Updated ${legacyShareeImages.length} Sharee image URLs to .webp.`);
+  }
+
   console.log("Seeded default sheets and product categories.");
 }
 
