@@ -22,6 +22,7 @@ export function StorefrontHeader({
   copy,
 }: StorefrontHeaderProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [activeHref, setActiveHref] = useState<string>(STOREFRONT_ROUTES.home);
 
   useEffect(() => {
     if (!mobileMenuOpen) return;
@@ -33,14 +34,39 @@ export function StorefrontHeader({
   }, [mobileMenuOpen]);
 
   const navItems = [
-    { href: STOREFRONT_ROUTES.home, label: copy.nav.home, active: true },
-    { href: STOREFRONT_ROUTES.saree, label: copy.nav.saree, active: false },
-    { href: STOREFRONT_ROUTES.lungi, label: copy.nav.lungi, active: false },
-    { href: STOREFRONT_ROUTES.bulkOrders, label: copy.nav.bulkOrders, active: false },
+    { href: STOREFRONT_ROUTES.home, label: copy.nav.home },
+    { href: STOREFRONT_ROUTES.saree, label: copy.nav.saree },
+    { href: STOREFRONT_ROUTES.lungi, label: copy.nav.lungi },
+    { href: STOREFRONT_ROUTES.bulkOrders, label: copy.nav.bulkOrders },
   ];
 
+  function handleNavClick(
+    e: React.MouseEvent<HTMLAnchorElement>,
+    href: string
+  ) {
+    setMobileMenuOpen(false);
+    if (href === "/") {
+      e.preventDefault();
+      setActiveHref(href);
+      window.history.pushState(null, "", "/");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
+    const hashIndex = href.indexOf("#");
+    if (hashIndex !== -1) {
+      const targetId = href.slice(hashIndex + 1);
+      const el = document.getElementById(targetId);
+      if (el) {
+        e.preventDefault();
+        setActiveHref(href);
+        window.history.pushState(null, "", href);
+        el.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    }
+  }
+
   return (
-    <header className="relative z-30 w-full border-b border-[#e4d3ba] bg-[#f6e9d7] shadow-[0_2px_10px_rgba(7,60,34,0.06)]">
+    <header className="sticky top-0 z-40 w-full border-b border-[#e4d3ba] bg-[#f6e9d7]/95 shadow-[0_2px_10px_rgba(7,60,34,0.06)] backdrop-blur-sm">
       <div className="mx-auto flex h-[74px] w-full max-w-[1460px] items-center justify-between px-4 sm:px-6 lg:h-[90px] lg:px-10">
         {/* Left: Larger Trimmed EezzyFashion Logo PNG */}
         <Link
@@ -63,26 +89,30 @@ export function StorefrontHeader({
           aria-label="Storefront navigation"
           className="hidden items-center gap-[clamp(24px,2.4vw,44px)] lg:flex"
         >
-          {navItems.map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              aria-current={item.active ? "page" : undefined}
-              className={`relative py-2 text-[15.5px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#034b27] focus-visible:ring-offset-4 focus-visible:ring-offset-[#f6e9d7] ${
-                item.active
-                  ? "font-semibold text-[#073c22]"
-                  : "font-medium text-[#303640] hover:text-[#073c22]"
-              }`}
-            >
-              {item.label}
-              {item.active && (
-                <span
-                  aria-hidden="true"
-                  className="absolute inset-x-0 bottom-0 h-[2px] rounded-full bg-[#034b27]"
-                />
-              )}
-            </Link>
-          ))}
+          {navItems.map((item) => {
+            const isActive = activeHref === item.href;
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                onClick={(e) => handleNavClick(e, item.href)}
+                aria-current={isActive ? "page" : undefined}
+                className={`relative py-2 text-[15.5px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#034b27] focus-visible:ring-offset-4 focus-visible:ring-offset-[#f6e9d7] ${
+                  isActive
+                    ? "font-semibold text-[#073c22]"
+                    : "font-medium text-[#303640] hover:text-[#073c22]"
+                }`}
+              >
+                {item.label}
+                {isActive && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute inset-x-0 bottom-0 h-[2px] rounded-full bg-[#034b27]"
+                  />
+                )}
+              </Link>
+            );
+          })}
         </nav>
 
         {/* Right: Language Switcher & Contact Us */}
@@ -140,24 +170,27 @@ export function StorefrontHeader({
           className="border-t border-[#e4d3ba] bg-[#f6e9d7] px-4 pb-5 pt-3 shadow-lg sm:px-6 lg:hidden"
         >
           <nav aria-label="Mobile storefront navigation" className="flex flex-col gap-1">
-            {navItems.map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                onClick={() => setMobileMenuOpen(false)}
-                aria-current={item.active ? "page" : undefined}
-                className={`flex items-center justify-between rounded-lg px-3 py-2.5 text-[15px] transition ${
-                  item.active
-                    ? "bg-white/60 font-semibold text-[#073c22]"
-                    : "font-medium text-[#303640] hover:bg-white/40 hover:text-[#073c22]"
-                }`}
-              >
-                <span>{item.label}</span>
-                {item.active && (
-                  <span className="h-1.5 w-1.5 rounded-full bg-[#034b27]" aria-hidden="true" />
-                )}
-              </Link>
-            ))}
+            {navItems.map((item) => {
+              const isActive = activeHref === item.href;
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  onClick={(e) => handleNavClick(e, item.href)}
+                  aria-current={isActive ? "page" : undefined}
+                  className={`flex items-center justify-between rounded-lg px-3 py-2.5 text-[15px] transition ${
+                    isActive
+                      ? "bg-white/60 font-semibold text-[#073c22]"
+                      : "font-medium text-[#303640] hover:bg-white/40 hover:text-[#073c22]"
+                  }`}
+                >
+                  <span>{item.label}</span>
+                  {isActive && (
+                    <span className="h-1.5 w-1.5 rounded-full bg-[#034b27]" aria-hidden="true" />
+                  )}
+                </Link>
+              );
+            })}
             <Link
               href={STOREFRONT_ROUTES.contact}
               onClick={() => setMobileMenuOpen(false)}

@@ -94,6 +94,7 @@
 
 html {
   background-color: var(--color-canvas);
+  scroll-behavior: smooth;
 }
 
 body {

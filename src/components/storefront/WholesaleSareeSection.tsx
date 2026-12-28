@@ -175,9 +175,12 @@ export function WholesaleSareeSection({
     <section
       id="saree"
       aria-labelledby="wholesale-saree-heading"
-      className="w-full border-t border-[#EFE5D6] bg-[#FFF8EF] py-12 sm:py-16 lg:py-20"
+      className="w-full scroll-mt-[74px] border-t border-[#EFE5D6] bg-[#FFF8EF] py-12 sm:py-16 lg:scroll-mt-[90px] lg:py-20"
     >
-      <div id="collection" className="mx-auto w-full max-w-[1460px] px-4 sm:px-6 lg:px-10">
+      <div
+        id="collection"
+        className="mx-auto w-full max-w-[1460px] scroll-mt-[74px] px-4 sm:px-6 lg:scroll-mt-[90px] lg:px-10"
+      >
         {/* Section Header + Search & Filter Toolbar */}
         <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
           <div>
