@@ -23,4 +23,4 @@ COPY --from=builder /app/package.json ./package.json
 COPY --from=builder /app/prisma ./prisma
 
 EXPOSE 3000
-CMD ["sh", "-c", "npx prisma db push && node --experimental-strip-types prisma/seed.ts && npm start"]
+CMD ["sh", "-c", "npx prisma db push && npm start"]
