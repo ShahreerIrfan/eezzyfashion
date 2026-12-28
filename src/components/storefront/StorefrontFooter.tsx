@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowUpRight, Clock, MapPin } from "lucide-react";
 import { STOREFRONT_ROUTES, StorefrontLang } from "./storefront-content";
+import { SocialLinks } from "./SocialLinks";
 
 const FOOTER_COPY = {
   en: {
@@ -74,6 +75,9 @@ export function StorefrontFooter({ lang }: { lang: StorefrontLang }) {
             <p className="mt-4 max-w-md text-sm leading-relaxed text-[#D8E7DF]">
               {copy.tagline}
             </p>
+            <div className="mt-5">
+              <SocialLinks variant="footer" />
+            </div>
           </div>
 
           {/* Quick Links Column */}

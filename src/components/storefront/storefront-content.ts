@@ -14,6 +14,14 @@ export const STOREFRONT_ROUTES = {
   bulkQuote: "/#bulk-quote",
 } as const;
 
+/**
+ * Configurable social media profile URLs for header and footer.
+ */
+export const STOREFRONT_SOCIAL_LINKS = {
+  facebook: "https://www.facebook.com",
+  instagram: "https://www.instagram.com",
+} as const;
+
 export interface StorefrontCopy {
   brandName: string;
   nav: {

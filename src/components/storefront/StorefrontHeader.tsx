@@ -9,6 +9,7 @@ import {
   StorefrontCopy,
   StorefrontLang,
 } from "./storefront-content";
+import { SocialLinks } from "./SocialLinks";
 
 interface StorefrontHeaderProps {
   lang: StorefrontLang;
@@ -115,8 +116,12 @@ export function StorefrontHeader({
           })}
         </nav>
 
-        {/* Right: Language Switcher & Contact Us */}
-        <div className="flex items-center gap-2.5 sm:gap-3.5">
+        {/* Right: Social Icons, Language Switcher & Contact Us */}
+        <div className="flex items-center gap-2 sm:gap-3">
+          <div className="hidden sm:block">
+            <SocialLinks variant="header" />
+          </div>
+
           <button
             type="button"
             onClick={onToggleLang}
@@ -198,6 +203,10 @@ export function StorefrontHeader({
             >
               {copy.contactUs}
             </Link>
+            <div className="mt-3 flex items-center justify-between border-t border-[#e4d3ba] pt-3 sm:hidden">
+              <span className="text-xs font-medium text-[#505B6B]">Follow us</span>
+              <SocialLinks variant="header" />
+            </div>
           </nav>
         </div>
       )}
