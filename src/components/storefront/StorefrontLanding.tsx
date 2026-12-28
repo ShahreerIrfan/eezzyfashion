@@ -5,6 +5,7 @@ import { StorefrontHeader } from "./StorefrontHeader";
 import { StorefrontHero } from "./StorefrontHero";
 import { StorefrontHighlights } from "./StorefrontHighlights";
 import { WholesaleSareeSection } from "./WholesaleSareeSection";
+import { StorefrontFooter } from "./StorefrontFooter";
 import { STOREFRONT_COPY, StorefrontLang } from "./storefront-content";
 import { SareeFilterOptions, StorefrontSareeProduct } from "@/lib/storefront";
 
@@ -86,6 +87,7 @@ export function StorefrontLanding({
           initialLoadError={initialLoadError}
         />
       </main>
+      <StorefrontFooter lang={lang} />
     </div>
   );
 }
