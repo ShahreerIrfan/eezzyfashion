@@ -22,7 +22,7 @@ const FOOTER_COPY = {
     addressLabel: "Address",
     address: "Mohakhali DOHS, House No-412, Flat-3/A & 3/B Road No-29, Dhaka-1206",
     hoursLabel: "Business Hours",
-    hours: "Saturday – Thursday, 9:00 AM – 7:00 PM",
+    hours: "Saturday – Thursday, 10:00 AM – 6:00 PM",
     copyright: "EezzyFashion. All rights reserved.",
     locationTag: "Dhaka, Bangladesh",
   },
