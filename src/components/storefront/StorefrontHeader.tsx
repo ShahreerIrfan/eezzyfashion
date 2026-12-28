@@ -40,13 +40,13 @@ export function StorefrontHeader({
   ];
 
   return (
-    <header className="relative z-30 w-full border-b border-[#0d5230] bg-[#073c22] shadow-[0_4px_18px_rgba(7,60,34,0.16)]">
-      <div className="mx-auto flex h-[70px] w-full max-w-[1460px] items-center justify-between px-4 sm:px-6 lg:h-[88px] lg:px-10">
-        {/* Left: Trimmed EezzyFashion Logo PNG */}
+    <header className="relative z-30 w-full border-b border-[#e4d3ba] bg-[#f6e9d7] shadow-[0_2px_10px_rgba(7,60,34,0.06)]">
+      <div className="mx-auto flex h-[74px] w-full max-w-[1460px] items-center justify-between px-4 sm:px-6 lg:h-[90px] lg:px-10">
+        {/* Left: Larger Trimmed EezzyFashion Logo PNG */}
         <Link
           href={STOREFRONT_ROUTES.home}
           aria-label={copy.brandName}
-          className="flex shrink-0 items-center transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f5e4bb] focus-visible:ring-offset-2 focus-visible:ring-offset-[#073c22]"
+          className="flex shrink-0 items-center transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#034b27] focus-visible:ring-offset-2 focus-visible:ring-offset-[#f6e9d7]"
         >
           <Image
             src="/images/eezzyfashion-logo.png"
@@ -54,7 +54,7 @@ export function StorefrontHeader({
             width={1000}
             height={561}
             priority
-            className="h-9 w-auto object-contain sm:h-11 lg:h-12"
+            className="h-12 w-auto object-contain sm:h-14 lg:h-[66px]"
           />
         </Link>
 
@@ -68,17 +68,17 @@ export function StorefrontHeader({
               key={item.href}
               href={item.href}
               aria-current={item.active ? "page" : undefined}
-              className={`relative py-2 text-[15.5px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f5e4bb] focus-visible:ring-offset-4 focus-visible:ring-offset-[#073c22] ${
+              className={`relative py-2 text-[15.5px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#034b27] focus-visible:ring-offset-4 focus-visible:ring-offset-[#f6e9d7] ${
                 item.active
-                  ? "font-semibold text-white"
-                  : "font-medium text-white/80 hover:text-white"
+                  ? "font-semibold text-[#073c22]"
+                  : "font-medium text-[#303640] hover:text-[#073c22]"
               }`}
             >
               {item.label}
               {item.active && (
                 <span
                   aria-hidden="true"
-                  className="absolute inset-x-0 bottom-0 h-[2px] rounded-full bg-[#f5e4bb]"
+                  className="absolute inset-x-0 bottom-0 h-[2px] rounded-full bg-[#034b27]"
                 />
               )}
             </Link>
@@ -91,17 +91,17 @@ export function StorefrontHeader({
             type="button"
             onClick={onToggleLang}
             aria-label={copy.languageToggleLabel}
-            className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-[7px] border border-white/25 bg-white/10 px-2.5 text-xs font-medium text-white transition hover:border-[#f5e4bb]/70 hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f5e4bb] focus-visible:ring-offset-2 focus-visible:ring-offset-[#073c22] sm:h-10 sm:px-3.5 sm:text-[13.5px]"
+            className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-[7px] border border-[#073c22]/30 bg-white/75 px-2.5 text-xs font-medium text-[#303640] transition hover:border-[#034b27] hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#034b27] focus-visible:ring-offset-2 focus-visible:ring-offset-[#f6e9d7] sm:h-10 sm:px-3.5 sm:text-[13.5px]"
           >
-            <span className={lang === "en" ? "font-bold text-[#f5e4bb]" : "text-white/70"}>
+            <span className={lang === "en" ? "font-bold text-[#073c22]" : "text-[#64748B]"}>
               EN
             </span>
-            <span className="text-white/40" aria-hidden="true">
+            <span className="text-[#94a3b8]" aria-hidden="true">
               |
             </span>
             <span
               className={`font-bengali ${
-                lang === "bn" ? "font-bold text-[#f5e4bb]" : "text-white/70"
+                lang === "bn" ? "font-bold text-[#073c22]" : "text-[#64748B]"
               }`}
             >
               বাংলা
@@ -110,7 +110,7 @@ export function StorefrontHeader({
 
           <Link
             href={STOREFRONT_ROUTES.contact}
-            className="hidden h-10 items-center justify-center rounded-[7px] bg-[#f5e4bb] px-5 text-[14px] font-semibold text-[#073c22] transition hover:bg-[#edd7a0] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f5e4bb] focus-visible:ring-offset-2 focus-visible:ring-offset-[#073c22] sm:inline-flex lg:h-[42px] lg:px-6 lg:text-[14.5px]"
+            className="hidden h-10 items-center justify-center rounded-[7px] bg-[#034b27] px-5 text-[14px] font-semibold text-white transition hover:bg-[#02381d] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#034b27] focus-visible:ring-offset-2 focus-visible:ring-offset-[#f6e9d7] sm:inline-flex lg:h-[42px] lg:px-6 lg:text-[14.5px]"
           >
             {copy.contactUs}
           </Link>
@@ -122,7 +122,7 @@ export function StorefrontHeader({
             aria-expanded={mobileMenuOpen}
             aria-controls="storefront-mobile-menu"
             aria-label={mobileMenuOpen ? copy.menuCloseLabel : copy.menuOpenLabel}
-            className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-[7px] border border-white/25 bg-white/10 text-white transition hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f5e4bb] lg:hidden"
+            className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-[7px] border border-[#073c22]/30 bg-white/75 text-[#073c22] transition hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#034b27] lg:hidden"
           >
             {mobileMenuOpen ? (
               <X className="h-5 w-5" aria-hidden="true" />
@@ -137,7 +137,7 @@ export function StorefrontHeader({
       {mobileMenuOpen && (
         <div
           id="storefront-mobile-menu"
-          className="border-t border-[#0d5230] bg-[#052d19] px-4 pb-5 pt-3 shadow-lg sm:px-6 lg:hidden"
+          className="border-t border-[#e4d3ba] bg-[#f6e9d7] px-4 pb-5 pt-3 shadow-lg sm:px-6 lg:hidden"
         >
           <nav aria-label="Mobile storefront navigation" className="flex flex-col gap-1">
             {navItems.map((item) => (
@@ -148,20 +148,20 @@ export function StorefrontHeader({
                 aria-current={item.active ? "page" : undefined}
                 className={`flex items-center justify-between rounded-lg px-3 py-2.5 text-[15px] transition ${
                   item.active
-                    ? "bg-white/10 font-semibold text-white"
-                    : "font-medium text-white/80 hover:bg-white/5 hover:text-white"
+                    ? "bg-white/60 font-semibold text-[#073c22]"
+                    : "font-medium text-[#303640] hover:bg-white/40 hover:text-[#073c22]"
                 }`}
               >
                 <span>{item.label}</span>
                 {item.active && (
-                  <span className="h-1.5 w-1.5 rounded-full bg-[#f5e4bb]" aria-hidden="true" />
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#034b27]" aria-hidden="true" />
                 )}
               </Link>
             ))}
             <Link
               href={STOREFRONT_ROUTES.contact}
               onClick={() => setMobileMenuOpen(false)}
-              className="mt-2 flex h-11 items-center justify-center rounded-[7px] bg-[#f5e4bb] px-4 text-sm font-semibold text-[#073c22] transition hover:bg-[#edd7a0]"
+              className="mt-2 flex h-11 items-center justify-center rounded-[7px] bg-[#034b27] px-4 text-sm font-semibold text-white transition hover:bg-[#02381d]"
             >
               {copy.contactUs}
             </Link>
