@@ -20,7 +20,7 @@ export function StorefrontHero({ lang, copy }: StorefrontHeroProps) {
   return (
     <section
       aria-labelledby="hero-heading"
-      className="relative flex min-h-[calc(100svh-68px)] w-full items-center overflow-hidden bg-[#fff5e7] lg:min-h-[calc(100svh-88px)]"
+      className="relative flex w-full items-center overflow-hidden bg-[#fff5e7] lg:min-h-[calc(100svh-90px)]"
     >
       {/* Decorative Background */}
       <Image
@@ -34,44 +34,44 @@ export function StorefrontHero({ lang, copy }: StorefrontHeroProps) {
       />
 
       {/* Foreground Content */}
-      <div className="relative z-10 mx-auto flex w-full max-w-[1460px] flex-col items-center justify-between gap-8 px-4 py-10 sm:px-6 sm:py-12 lg:flex-row lg:items-center lg:gap-6 lg:px-10 lg:py-8">
+      <div className="relative z-10 mx-auto flex w-full max-w-[1460px] flex-col items-center justify-between gap-5 px-4 pb-6 pt-5 sm:gap-7 sm:px-6 sm:py-9 lg:flex-row lg:items-center lg:gap-6 lg:px-10 lg:py-8">
         {/* Left Text Column (~44% on desktop) */}
         <div className="w-full max-w-[640px] lg:w-[44%] lg:max-w-none lg:pr-4">
-          <div className="inline-flex items-center rounded-[5px] bg-[#f5e4bb] px-3.5 py-1.5 text-[11.5px] font-bold uppercase tracking-[0.075em] text-[#073c22] sm:text-[13px]">
+          <div className="inline-flex items-center rounded-[5px] bg-[#f5e4bb] px-3 py-1 text-[11px] font-bold uppercase tracking-[0.075em] text-[#073c22] sm:px-3.5 sm:py-1.5 sm:text-[13px]">
             {copy.hero.badge}
           </div>
 
           <h1
             id="hero-heading"
-            className={`mt-5 font-bold text-[#073c22] sm:mt-6 ${
+            className={`mt-3 font-bold text-[#073c22] sm:mt-5 ${
               isBangla
-                ? "font-bengali text-[clamp(34px,4vw,64px)] leading-[1.18] tracking-[-0.01em]"
-                : "font-serif text-[clamp(38px,4.8vw,78px)] leading-[1.06] tracking-[-0.02em]"
+                ? "font-bengali text-[clamp(28px,4vw,64px)] leading-[1.18] tracking-[-0.01em]"
+                : "font-serif text-[clamp(32px,4.8vw,78px)] leading-[1.06] tracking-[-0.02em]"
             }`}
           >
             <span className="block">{copy.hero.headingLine1}</span>
             <span className="block">{copy.hero.headingLine2}</span>
           </h1>
 
-          <p className="mt-5 max-w-[530px] text-[clamp(15.5px,1.2vw,20px)] font-normal leading-[1.52] text-[#303640] sm:mt-6">
+          <p className="mt-2.5 max-w-[530px] text-[14.5px] font-normal leading-[1.5] text-[#303640] sm:mt-5 sm:text-[clamp(15.5px,1.2vw,20px)]">
             {copy.hero.description}
           </p>
 
-          <div className="mt-7 flex flex-wrap items-center gap-3.5 sm:mt-8 sm:gap-4">
+          <div className="mt-4 flex flex-wrap items-center gap-2.5 sm:mt-7 sm:gap-4">
             <Link
               href={STOREFRONT_ROUTES.exploreCollection}
-              className="group inline-flex min-h-[48px] items-center justify-center gap-2.5 rounded-[7px] bg-[#034b27] px-6 py-3 text-[15px] font-semibold text-white shadow-[0_6px_16px_-4px_rgba(3,75,39,0.35)] transition hover:bg-[#02381d] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#034b27] focus-visible:ring-offset-2 focus-visible:ring-offset-[#fff5e7] sm:min-h-[52px] sm:px-7 sm:text-[16px]"
+              className="group inline-flex min-h-[42px] items-center justify-center gap-2 rounded-[7px] bg-[#034b27] px-4 py-2.5 text-[13.5px] font-semibold text-white shadow-[0_6px_16px_-4px_rgba(3,75,39,0.35)] transition hover:bg-[#02381d] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#034b27] focus-visible:ring-offset-2 focus-visible:ring-offset-[#fff5e7] sm:min-h-[50px] sm:gap-2.5 sm:px-7 sm:py-3 sm:text-[16px]"
             >
               <span>{copy.hero.exploreCta}</span>
               <ArrowRight
-                className="h-4.5 w-4.5 transition-transform duration-150 group-hover:translate-x-0.5"
+                className="h-4 w-4 transition-transform duration-150 group-hover:translate-x-0.5 sm:h-4.5 sm:w-4.5"
                 aria-hidden="true"
               />
             </Link>
 
             <Link
               href={STOREFRONT_ROUTES.bulkQuote}
-              className="inline-flex min-h-[48px] items-center justify-center rounded-[7px] border-[1.5px] border-[#034b27]/70 bg-white/45 px-6 py-3 text-[15px] font-semibold text-[#073c22] transition hover:border-[#034b27] hover:bg-white/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#034b27] focus-visible:ring-offset-2 focus-visible:ring-offset-[#fff5e7] sm:min-h-[52px] sm:px-7 sm:text-[16px]"
+              className="inline-flex min-h-[42px] items-center justify-center rounded-[7px] border-[1.5px] border-[#034b27]/70 bg-white/55 px-4 py-2.5 text-[13.5px] font-semibold text-[#073c22] transition hover:border-[#034b27] hover:bg-white/85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#034b27] focus-visible:ring-offset-2 focus-visible:ring-offset-[#fff5e7] sm:min-h-[50px] sm:px-7 sm:py-3 sm:text-[16px]"
             >
               {copy.hero.quoteCta}
             </Link>
@@ -79,10 +79,10 @@ export function StorefrontHero({ lang, copy }: StorefrontHeroProps) {
         </div>
 
         {/* Right Product Composition (~56% on desktop) */}
-        <div className="relative w-full max-w-[740px] lg:w-[56%] lg:max-w-none">
-          <div className="relative mx-auto aspect-[16/10.5] w-full lg:aspect-[16/10]">
+        <div className="relative w-full max-w-[380px] sm:max-w-[560px] lg:w-[56%] lg:max-w-none">
+          <div className="relative mx-auto aspect-[16/9.8] w-full lg:aspect-[16/10]">
             {/* Rear-left: Five-saree bundle */}
-            <div className="absolute left-[0%] top-[0%] z-10 w-[78%] sm:left-[2%] sm:w-[76%] lg:left-[0%] lg:top-[0%] lg:w-[78%]">
+            <div className="absolute left-[0%] top-[0%] z-10 w-[76%] sm:left-[2%] sm:w-[76%] lg:left-[0%] lg:top-[0%] lg:w-[78%]">
               <Image
                 src="/images/saree-bundle.webp"
                 alt={copy.hero.sareeAlt}
@@ -90,12 +90,12 @@ export function StorefrontHero({ lang, copy }: StorefrontHeroProps) {
                 height={1024}
                 priority
                 sizes="(max-width: 1024px) 78vw, 44vw"
-                className="h-auto w-full object-contain drop-shadow-[0_22px_26px_rgba(32,20,8,0.18)]"
+                className="h-auto w-full object-contain drop-shadow-[0_18px_22px_rgba(32,20,8,0.18)]"
               />
             </div>
 
             {/* Front bottom-right: Five-lungi bundle */}
-            <div className="absolute bottom-[0%] right-[0%] z-20 w-[56%] sm:right-[1%] sm:w-[54%] lg:bottom-[0%] lg:right-[0%] lg:w-[56%]">
+            <div className="absolute bottom-[0%] right-[0%] z-20 w-[55%] sm:right-[1%] sm:w-[54%] lg:bottom-[0%] lg:right-[0%] lg:w-[56%]">
               <Image
                 src="/images/lungi-bundle.webp"
                 alt={copy.hero.lungiAlt}
@@ -103,7 +103,7 @@ export function StorefrontHero({ lang, copy }: StorefrontHeroProps) {
                 height={1086}
                 priority
                 sizes="(max-width: 1024px) 56vw, 31vw"
-                className="h-auto w-full object-contain drop-shadow-[0_20px_24px_rgba(18,16,12,0.24)]"
+                className="h-auto w-full object-contain drop-shadow-[0_16px_20px_rgba(18,16,12,0.24)]"
               />
             </div>
           </div>
