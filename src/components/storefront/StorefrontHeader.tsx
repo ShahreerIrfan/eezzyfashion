@@ -40,7 +40,7 @@ export function StorefrontHeader({
 
   return (
     <header className="relative z-30 w-full border-b border-[#ece7df] bg-white">
-      <div className="mx-auto flex h-[68px] w-full items-center justify-between px-4 sm:px-6 lg:h-[88px] lg:px-[4.8vw]">
+      <div className="mx-auto flex h-[68px] w-full max-w-[1280px] items-center justify-between px-4 sm:px-6 lg:h-[88px] lg:px-8">
         {/* Left: Dark Forest Green Serif Wordmark */}
         <Link
           href={STOREFRONT_ROUTES.home}
