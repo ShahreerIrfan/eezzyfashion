@@ -13,6 +13,9 @@ export default async function DashboardPage({
   if (!session?.user?.id) {
     redirect("/login");
   }
+  if (session.user.role === "CUSTOMER") {
+    redirect("/customer/dashboard");
+  }
 
   const { sheetId } = await searchParams;
 

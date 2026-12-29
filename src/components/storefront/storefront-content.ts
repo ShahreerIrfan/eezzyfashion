@@ -1,5 +1,11 @@
 export type StorefrontLang = "en" | "bn";
 
+export interface StorefrontCurrentUser {
+  name?: string | null;
+  email?: string | null;
+  role: "ADMIN" | "EDITOR" | "CUSTOMER";
+}
+
 /**
  * Configurable storefront navigation and CTA route destinations.
  * Update these constants when dedicated catalog/quote/contact routes are added.
@@ -31,6 +37,9 @@ export interface StorefrontCopy {
     bulkOrders: string;
   };
   contactUs: string;
+  login: string;
+  signUp: string;
+  dashboard: string;
   menuOpenLabel: string;
   menuCloseLabel: string;
   languageToggleLabel: string;
@@ -56,6 +65,9 @@ export const STOREFRONT_COPY: Record<StorefrontLang, StorefrontCopy> = {
       bulkOrders: "Bulk Orders",
     },
     contactUs: "Contact Us",
+    login: "Login",
+    signUp: "Sign Up",
+    dashboard: "Dashboard",
     menuOpenLabel: "Open navigation menu",
     menuCloseLabel: "Close navigation menu",
     languageToggleLabel: "Switch language",
@@ -80,6 +92,9 @@ export const STOREFRONT_COPY: Record<StorefrontLang, StorefrontCopy> = {
       bulkOrders: "বাল্ক অর্ডার",
     },
     contactUs: "যোগাযোগ করুন",
+    login: "লগইন",
+    signUp: "সাইন আপ",
+    dashboard: "ড্যাশবোর্ড",
     menuOpenLabel: "নেভিগেশন মেনু খুলুন",
     menuCloseLabel: "নেভিগেশন মেনু বন্ধ করুন",
     languageToggleLabel: "ভাষা পরিবর্তন করুন",

@@ -1,9 +1,11 @@
 import { notFound } from "next/navigation";
+import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import {
   SareeDetailClient,
   StorefrontSareeDetail,
 } from "@/components/storefront/SareeDetailClient";
+import { StorefrontCurrentUser } from "@/components/storefront/storefront-content";
 
 export const dynamic = "force-dynamic";
 
@@ -64,5 +66,19 @@ export default async function SareeDetailPage({
     categoryName: product.category?.name ?? null,
   };
 
-  return <SareeDetailClient product={serialized} />;
+  let currentUser: StorefrontCurrentUser | null = null;
+  try {
+    const session = await auth();
+    if (session?.user?.id) {
+      currentUser = {
+        name: session.user.name,
+        email: session.user.email,
+        role: session.user.role,
+      };
+    }
+  } catch {
+    // Ignore session lookup errors on public page
+  }
+
+  return <SareeDetailClient product={serialized} currentUser={currentUser} />;
 }

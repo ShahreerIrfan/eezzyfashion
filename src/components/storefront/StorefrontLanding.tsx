@@ -6,7 +6,11 @@ import { StorefrontHero } from "./StorefrontHero";
 import { StorefrontHighlights } from "./StorefrontHighlights";
 import { WholesaleSareeSection } from "./WholesaleSareeSection";
 import { StorefrontFooter } from "./StorefrontFooter";
-import { STOREFRONT_COPY, StorefrontLang } from "./storefront-content";
+import {
+  STOREFRONT_COPY,
+  StorefrontCurrentUser,
+  StorefrontLang,
+} from "./storefront-content";
 import { SareeFilterOptions, StorefrontSareeProduct } from "@/lib/storefront";
 
 const LANG_STORAGE_KEY = "eezzyfashion_storefront_lang";
@@ -39,6 +43,7 @@ interface StorefrontLandingProps {
   initialHasMore: boolean;
   initialFilters: SareeFilterOptions;
   initialLoadError?: boolean;
+  currentUser?: StorefrontCurrentUser | null;
 }
 
 export function StorefrontLanding({
@@ -46,6 +51,7 @@ export function StorefrontLanding({
   initialHasMore,
   initialFilters,
   initialLoadError = false,
+  currentUser = null,
 }: StorefrontLandingProps) {
   const lang = useSyncExternalStore(subscribeLang, getClientLang, getServerLang);
 
@@ -75,6 +81,7 @@ export function StorefrontLanding({
         lang={lang}
         onToggleLang={handleToggleLang}
         copy={copy}
+        currentUser={currentUser}
       />
       <main>
         <StorefrontHero lang={lang} copy={copy} />

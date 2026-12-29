@@ -24,7 +24,7 @@ export interface WorkspaceUser {
   id: string;
   name?: string | null;
   email?: string | null;
-  role: "ADMIN" | "EDITOR";
+  role: "ADMIN" | "EDITOR" | "CUSTOMER";
 }
 
 interface WorkspaceHeaderProps {

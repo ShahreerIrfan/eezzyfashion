@@ -64,14 +64,14 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     async jwt({ token, user }) {
       if (user) {
         token.id = user.id;
-        token.role = (user as { role: "ADMIN" | "EDITOR" }).role;
+        token.role = (user as { role: "ADMIN" | "EDITOR" | "CUSTOMER" }).role;
       }
       return token;
     },
     async session({ session, token }) {
       if (session.user) {
         session.user.id = token.id as string;
-        session.user.role = token.role as "ADMIN" | "EDITOR";
+        session.user.role = token.role as "ADMIN" | "EDITOR" | "CUSTOMER";
       }
       return session;
     },

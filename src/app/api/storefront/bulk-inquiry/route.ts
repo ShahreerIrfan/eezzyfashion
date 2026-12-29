@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { OrderStatus } from "@prisma/client";
 import { z } from "zod";
+import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { calculateOrderTotals } from "@/lib/calculations";
 import { STOREFRONT_BULK_CONFIG } from "@/lib/storefront";
@@ -115,6 +116,7 @@ export async function POST(req: NextRequest) {
     );
   }
 
+  const session = await auth();
   const unitPrice = Number(product.defaultPrice);
   const totals = calculateOrderTotals([{ productId: product.id, quantity, unitPrice }], 0, 0);
 
@@ -149,6 +151,7 @@ export async function POST(req: NextRequest) {
         advancedPayment: 0,
         commissionAmount: 0,
         grandTotal: totals.grandTotal,
+        createdById: session?.user?.id ?? null,
         items: {
           create: [
             {

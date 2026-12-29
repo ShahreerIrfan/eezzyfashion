@@ -7,6 +7,7 @@ import { AnalyticsClient } from "@/components/AnalyticsClient";
 export default async function AnalyticsPage() {
   const session = await auth();
   if (!session?.user?.id) redirect("/login");
+  if (session.user.role === "CUSTOMER") redirect("/customer/dashboard");
 
   const sheets = await prisma.sheet.findMany({
     where:

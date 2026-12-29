@@ -17,7 +17,11 @@ import {
   STOREFRONT_BULK_CONFIG,
   StorefrontSareeProduct,
 } from "@/lib/storefront";
-import { STOREFRONT_COPY, StorefrontLang } from "./storefront-content";
+import {
+  STOREFRONT_COPY,
+  StorefrontCurrentUser,
+  StorefrontLang,
+} from "./storefront-content";
 import { StorefrontHeader } from "./StorefrontHeader";
 import { StorefrontFooter } from "./StorefrontFooter";
 import { BulkInquiryModal } from "./BulkInquiryModal";
@@ -93,8 +97,10 @@ const DETAIL_COPY = {
 
 export function SareeDetailClient({
   product,
+  currentUser = null,
 }: {
   product: StorefrontSareeDetail;
+  currentUser?: StorefrontCurrentUser | null;
 }) {
   const lang = useSyncExternalStore(subscribeLang, getClientLang, getServerLang);
   const [quantity, setQuantity] = useState<number>(STOREFRONT_BULK_CONFIG.defaultQuantity);
@@ -156,6 +162,7 @@ export function SareeDetailClient({
         lang={lang}
         onToggleLang={handleToggleLang}
         copy={headerCopy}
+        currentUser={currentUser}
       />
 
       <main className="mx-auto w-full max-w-[1460px] px-4 py-6 sm:px-6 sm:py-8 lg:px-10 lg:py-9">

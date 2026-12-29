@@ -3,10 +3,11 @@
 import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { Menu, X } from "lucide-react";
+import { LayoutDashboard, LogIn, Menu, UserPlus, X } from "lucide-react";
 import {
   STOREFRONT_ROUTES,
   StorefrontCopy,
+  StorefrontCurrentUser,
   StorefrontLang,
 } from "./storefront-content";
 import { SocialLinks } from "./SocialLinks";
@@ -15,13 +16,17 @@ interface StorefrontHeaderProps {
   lang: StorefrontLang;
   onToggleLang: () => void;
   copy: StorefrontCopy;
+  currentUser?: StorefrontCurrentUser | null;
 }
 
 export function StorefrontHeader({
   lang,
   onToggleLang,
   copy,
+  currentUser = null,
 }: StorefrontHeaderProps) {
+  const dashboardHref =
+    currentUser?.role === "CUSTOMER" ? "/customer/dashboard" : "/dashboard";
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [activeHref, setActiveHref] = useState<string>(STOREFRONT_ROUTES.home);
 
@@ -116,9 +121,9 @@ export function StorefrontHeader({
           })}
         </nav>
 
-        {/* Right: Social Icons, Language Switcher & Contact Us */}
-        <div className="flex items-center gap-2 sm:gap-3">
-          <div className="hidden sm:block">
+        {/* Right: Social Icons, Language Switcher, Auth/Dashboard & Contact Us */}
+        <div className="flex items-center gap-2 sm:gap-2.5">
+          <div className="hidden md:block">
             <SocialLinks variant="header" />
           </div>
 
@@ -126,7 +131,7 @@ export function StorefrontHeader({
             type="button"
             onClick={onToggleLang}
             aria-label={copy.languageToggleLabel}
-            className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-[7px] border border-[#073c22]/30 bg-white/75 px-2.5 text-xs font-medium text-[#303640] transition hover:border-[#034b27] hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#034b27] focus-visible:ring-offset-2 focus-visible:ring-offset-[#f6e9d7] sm:h-10 sm:px-3.5 sm:text-[13.5px]"
+            className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-[7px] border border-[#073c22]/30 bg-white/75 px-2.5 text-xs font-medium text-[#303640] transition hover:border-[#034b27] hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#034b27] focus-visible:ring-offset-2 focus-visible:ring-offset-[#f6e9d7] sm:h-10 sm:px-3 sm:text-[13px]"
           >
             <span className={lang === "en" ? "font-bold text-[#073c22]" : "text-[#64748B]"}>
               EN
@@ -143,9 +148,37 @@ export function StorefrontHeader({
             </span>
           </button>
 
+          {currentUser ? (
+            <Link
+              href={dashboardHref}
+              className="hidden h-10 items-center justify-center gap-1.5 rounded-[7px] bg-[#034b27] px-4 text-[13.5px] font-semibold text-white transition hover:bg-[#02381d] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#034b27] focus-visible:ring-offset-2 focus-visible:ring-offset-[#f6e9d7] sm:inline-flex lg:h-[42px] lg:px-5"
+            >
+              <LayoutDashboard className="h-4 w-4" aria-hidden="true" />
+              <span>{copy.dashboard}</span>
+            </Link>
+          ) : (
+            <>
+              <Link
+                href="/login"
+                className="hidden h-10 items-center justify-center gap-1.5 rounded-[7px] border border-[#034b27]/45 bg-white/75 px-3.5 text-[13.5px] font-semibold text-[#073c22] transition hover:border-[#034b27] hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#034b27] focus-visible:ring-offset-2 focus-visible:ring-offset-[#f6e9d7] sm:inline-flex lg:h-[42px] lg:px-4"
+              >
+                <LogIn className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{copy.login}</span>
+              </Link>
+              <Link
+                href="/signup"
+                className="hidden h-10 items-center justify-center gap-1.5 rounded-[7px] bg-[#034b27] px-4 text-[13.5px] font-semibold text-white transition hover:bg-[#02381d] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#034b27] focus-visible:ring-offset-2 focus-visible:ring-offset-[#f6e9d7] sm:inline-flex lg:h-[42px] lg:px-4.5"
+              >
+                <UserPlus className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{copy.signUp}</span>
+              </Link>
+            </>
+          )}
+
           <Link
             href={STOREFRONT_ROUTES.contact}
-            className="hidden h-10 items-center justify-center rounded-[7px] bg-[#034b27] px-5 text-[14px] font-semibold text-white transition hover:bg-[#02381d] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#034b27] focus-visible:ring-offset-2 focus-visible:ring-offset-[#f6e9d7] sm:inline-flex lg:h-[42px] lg:px-6 lg:text-[14.5px]"
+            onClick={(e) => handleNavClick(e, STOREFRONT_ROUTES.contact)}
+            className="hidden h-10 items-center justify-center rounded-[7px] border border-[#034b27]/35 bg-[#fff5e7] px-4 text-[13.5px] font-semibold text-[#073c22] transition hover:border-[#034b27] hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#034b27] focus-visible:ring-offset-2 focus-visible:ring-offset-[#f6e9d7] xl:inline-flex lg:h-[42px] lg:px-5"
           >
             {copy.contactUs}
           </Link>
@@ -196,14 +229,43 @@ export function StorefrontHeader({
                 </Link>
               );
             })}
+            {currentUser ? (
+              <Link
+                href={dashboardHref}
+                onClick={() => setMobileMenuOpen(false)}
+                className="mt-2 flex h-11 items-center justify-center gap-2 rounded-[7px] bg-[#034b27] px-4 text-sm font-semibold text-white transition hover:bg-[#02381d]"
+              >
+                <LayoutDashboard className="h-4 w-4" aria-hidden="true" />
+                <span>{copy.dashboard}</span>
+              </Link>
+            ) : (
+              <div className="mt-2 grid grid-cols-2 gap-2">
+                <Link
+                  href="/login"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="flex h-11 items-center justify-center gap-1.5 rounded-[7px] border border-[#034b27]/45 bg-white/80 px-4 text-sm font-semibold text-[#073c22] transition hover:bg-white"
+                >
+                  <LogIn className="h-4 w-4" aria-hidden="true" />
+                  <span>{copy.login}</span>
+                </Link>
+                <Link
+                  href="/signup"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="flex h-11 items-center justify-center gap-1.5 rounded-[7px] bg-[#034b27] px-4 text-sm font-semibold text-white transition hover:bg-[#02381d]"
+                >
+                  <UserPlus className="h-4 w-4" aria-hidden="true" />
+                  <span>{copy.signUp}</span>
+                </Link>
+              </div>
+            )}
             <Link
               href={STOREFRONT_ROUTES.contact}
-              onClick={() => setMobileMenuOpen(false)}
-              className="mt-2 flex h-11 items-center justify-center rounded-[7px] bg-[#034b27] px-4 text-sm font-semibold text-white transition hover:bg-[#02381d]"
+              onClick={(e) => handleNavClick(e, STOREFRONT_ROUTES.contact)}
+              className="mt-2 flex h-10 items-center justify-center rounded-[7px] border border-[#034b27]/35 bg-[#fff5e7] px-4 text-sm font-semibold text-[#073c22] transition hover:bg-white"
             >
               {copy.contactUs}
             </Link>
-            <div className="mt-3 flex items-center justify-between border-t border-[#e4d3ba] pt-3 sm:hidden">
+            <div className="mt-3 flex items-center justify-between border-t border-[#e4d3ba] pt-3 md:hidden">
               <span className="text-xs font-medium text-[#505B6B]">Follow us</span>
               <SocialLinks variant="header" />
             </div>

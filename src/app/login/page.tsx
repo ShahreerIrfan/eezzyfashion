@@ -1,9 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { signIn } from "next-auth/react";
 import { useRouter } from "next/navigation";
-import { Lock, Mail, Loader2, Layers } from "lucide-react";
+import { ArrowLeft, Lock, Mail, Loader2, Layers } from "lucide-react";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -38,6 +39,14 @@ export default function LoginPage() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-[#F5F7F6] px-4">
       <div className="w-full max-w-md rounded-xl border border-[#E5E9E7] bg-white p-8 shadow-sm">
+        <Link
+          href="/"
+          className="mb-5 inline-flex items-center gap-1.5 text-xs font-semibold text-[#64748B] transition hover:text-[#142C25]"
+        >
+          <ArrowLeft className="h-3.5 w-3.5" />
+          Back to Storefront
+        </Link>
+
         <div className="mb-6 flex items-center gap-3">
           <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#1F6B50] text-white">
             <Layers className="h-5 w-5" />
@@ -98,6 +107,13 @@ export default function LoginPage() {
             {loading ? "Signing in..." : "Sign In"}
           </button>
         </form>
+
+        <p className="mt-5 text-center text-xs text-[#64748B]">
+          New customer?{" "}
+          <Link href="/signup" className="font-semibold text-[#1F6B50] hover:underline">
+            Create an account
+          </Link>
+        </p>
       </div>
     </div>
   );

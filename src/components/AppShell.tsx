@@ -27,7 +27,7 @@ export interface NavUser {
   id: string;
   name?: string | null;
   email?: string | null;
-  role: "ADMIN" | "EDITOR";
+  role: "ADMIN" | "EDITOR" | "CUSTOMER";
 }
 
 interface AppShellProps {

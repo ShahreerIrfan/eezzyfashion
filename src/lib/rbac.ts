@@ -6,7 +6,7 @@ export interface SessionUser {
   id: string;
   name?: string | null;
   email?: string | null;
-  role: "ADMIN" | "EDITOR";
+  role: "ADMIN" | "EDITOR" | "CUSTOMER";
 }
 
 export async function requireAuth(): Promise<
@@ -46,9 +46,10 @@ export async function requireAdmin(): Promise<
 
 export async function canAccessSheet(
   userId: string,
-  role: "ADMIN" | "EDITOR",
+  role: "ADMIN" | "EDITOR" | "CUSTOMER",
   sheetId: string
 ): Promise<boolean> {
+  if (role === "CUSTOMER") return false;
   const sheet = await prisma.sheet.findFirst({
     where: { id: sheetId, deletedAt: null },
     select: { id: true },

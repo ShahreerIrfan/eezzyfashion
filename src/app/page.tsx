@@ -1,5 +1,7 @@
+import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { StorefrontLanding } from "@/components/storefront/StorefrontLanding";
+import { StorefrontCurrentUser } from "@/components/storefront/storefront-content";
 import {
   STOREFRONT_BULK_CONFIG,
   SareeFilterOptions,
@@ -9,6 +11,20 @@ import {
 export const dynamic = "force-dynamic";
 
 export default async function StorefrontHomePage() {
+  let currentUser: StorefrontCurrentUser | null = null;
+  try {
+    const session = await auth();
+    if (session?.user?.id) {
+      currentUser = {
+        name: session.user.name,
+        email: session.user.email,
+        role: session.user.role,
+      };
+    }
+  } catch {
+    // Ignore session lookup errors on public storefront
+  }
+
   let initialSarees: StorefrontSareeProduct[] = [];
   let initialHasMore = false;
   let initialFilters: SareeFilterOptions = { fabrics: [], colors: [], sizes: [] };
@@ -77,6 +93,7 @@ export default async function StorefrontHomePage() {
       initialHasMore={initialHasMore}
       initialFilters={initialFilters}
       initialLoadError={initialLoadError}
+      currentUser={currentUser}
     />
   );
 }
