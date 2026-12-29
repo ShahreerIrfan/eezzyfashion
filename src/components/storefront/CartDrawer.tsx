@@ -1,18 +1,18 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import Image from "next/image";
 import Link from "next/link";
 import {
   ArrowLeft,
-  ArrowRight,
   CheckCircle2,
   Loader2,
+  Lock,
   Minus,
   Package,
   Plus,
   ShoppingBag,
-  Trash2,
   X,
 } from "lucide-react";
 import { formatBDT } from "@/lib/calculations";
@@ -34,18 +34,20 @@ interface CartDrawerProps {
 
 const CART_COPY = {
   en: {
-    title: "Bulk Order Cart",
+    title: "Shopping Cart",
     checkoutTitle: "Bulk Checkout",
-    itemsLabel: "products",
     pcs: "pcs",
+    itemsWord: "items",
     emptyTitle: "Your cart is empty",
     emptySubtitle:
       "Add wholesale sarees with your desired bulk quantities to submit a combined order.",
     browseSarees: "Browse Sarees",
     priceOnRequest: "Price on request",
     subtotal: "Subtotal",
+    delivery: "Delivery",
+    deliveryNote: "Calculated at checkout",
     totalQty: "Total Quantity",
-    estimatedTotal: "Estimated Total",
+    total: "Total",
     proceedCheckout: "Proceed to Checkout",
     backToCart: "Back to Cart",
     clearCart: "Clear Cart",
@@ -67,20 +69,23 @@ const CART_COPY = {
     referenceLabel: "Order Reference",
     viewDashboard: "View in Dashboard",
     done: "Done",
+    secureNote: "Secure & encrypted bulk checkout",
   },
   bn: {
-    title: "বাল্ক অর্ডার কার্ট",
+    title: "শপিং কার্ট",
     checkoutTitle: "বাল্ক চেকআউট",
-    itemsLabel: "টি পণ্য",
     pcs: "পিস",
+    itemsWord: "টি পণ্য",
     emptyTitle: "আপনার কার্ট খালি",
     emptySubtitle:
       "একসাথে অর্ডার করতে পছন্দের শাড়ি ও পরিমাণ কার্টে যোগ করুন।",
     browseSarees: "শাড়ি দেখুন",
-    priceOnRequest: "দাম আলোচনা সাপেক্ষ",
+    priceOnRequest: "আলোচনা সাপেক্ষ",
     subtotal: "সাবটোটাল",
+    delivery: "ডেলিভারি",
+    deliveryNote: "চেকআউটে নির্ধারিত হবে",
     totalQty: "মোট পরিমাণ",
-    estimatedTotal: "আনুমানিক মোট",
+    total: "মোট",
     proceedCheckout: "চেকআউট করুন",
     backToCart: "কার্টে ফিরে যান",
     clearCart: "কার্ট খালি করুন",
@@ -102,6 +107,7 @@ const CART_COPY = {
     referenceLabel: "অর্ডার রেফারেন্স",
     viewDashboard: "ড্যাশবোর্ডে দেখুন",
     done: "সম্পন্ন",
+    secureNote: "নিরাপদ ও এনক্রিপ্টেড বাল্ক চেকআউট",
   },
 } as const;
 
@@ -132,13 +138,15 @@ export function CartDrawer({
     return () => window.removeEventListener("keydown", onKey);
   }, [open, submitting, onClose]);
 
-  if (!open) return null;
+  if (!open || typeof document === "undefined") return null;
 
   const pricedTotal = items.reduce(
     (sum, item) => sum + (item.defaultPrice > 0 ? item.defaultPrice * item.quantity : 0),
     0
   );
   const hasAnyUnpriced = items.some((item) => item.defaultPrice <= 0);
+  const totalDisplay =
+    pricedTotal > 0 && !hasAnyUnpriced ? formatBDT(pricedTotal) : copy.priceOnRequest;
 
   async function handleCheckoutSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -183,9 +191,9 @@ export function CartDrawer({
     onClose();
   }
 
-  return (
+  return createPortal(
     <div
-      className="fixed inset-0 z-50 flex justify-end bg-[#062414]/50 backdrop-blur-[2px]"
+      className="fixed inset-0 z-50 flex justify-end bg-black/45 backdrop-blur-[2px]"
       role="dialog"
       aria-modal="true"
       aria-label={step === "checkout" ? copy.checkoutTitle : copy.title}
@@ -193,35 +201,32 @@ export function CartDrawer({
         if (e.target === e.currentTarget && !submitting) handleClose();
       }}
     >
-      <div className="flex h-full w-full max-w-md flex-col bg-white shadow-2xl">
+      <div className="flex h-full w-full max-w-[420px] flex-col bg-white shadow-2xl">
         {/* Drawer Header */}
-        <div className="flex items-center justify-between border-b border-[#EFE8DC] bg-[#FFF8EF] px-5 py-4">
+        <div className="flex items-center justify-between border-b border-[#EFEFEF] px-6 py-4">
           <div className="flex items-center gap-2.5">
-            <ShoppingBag className="h-5 w-5 text-[#064725]" />
-            <div>
-              <h2 className="font-serif text-lg font-bold text-[#064725]">
-                {step === "checkout" ? copy.checkoutTitle : copy.title}
-              </h2>
-              {totalProducts > 0 && step !== "success" && (
-                <p className="text-xs text-[#505B6B]">
-                  {totalProducts} {copy.itemsLabel} · {totalPieces} {copy.pcs}
-                </p>
-              )}
-            </div>
+            <h2 className="text-base font-bold text-[#101624]">
+              {step === "checkout" ? copy.checkoutTitle : copy.title}
+            </h2>
+            {totalProducts > 0 && step !== "success" && (
+              <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[#064725] px-1.5 text-[11px] font-bold tabular-nums text-white">
+                {totalProducts}
+              </span>
+            )}
           </div>
           <button
             type="button"
             onClick={handleClose}
             disabled={submitting}
             aria-label="Close cart"
-            className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-[#D8D0C3] bg-white text-[#505B6B] transition hover:text-[#064725]"
+            className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-[#505B6B] transition hover:bg-[#F5F7F6] hover:text-[#101624]"
           >
-            <X className="h-4 w-4" />
+            <X className="h-4.5 w-4.5" />
           </button>
         </div>
 
         {/* Body */}
-        <div className="flex-1 overflow-y-auto px-5 py-4">
+        <div className="flex-1 overflow-y-auto px-6 py-4">
           {step === "success" ? (
             <div className="mt-8 rounded-2xl border border-[#BBE2CE] bg-[#F1FAF5] p-6 text-center">
               <CheckCircle2 className="mx-auto h-12 w-12 text-[#064725]" />
@@ -276,27 +281,24 @@ export function CartDrawer({
               </Link>
             </div>
           ) : step === "cart" ? (
-            <div className="space-y-3">
+            <div className="divide-y divide-[#F1F1F1]">
               {items.map((item) => {
                 const minQty = STOREFRONT_BULK_CONFIG.minQuantity;
                 const maxQty = item.stockQuantity > 0 ? item.stockQuantity : undefined;
                 return (
-                  <div
-                    key={item.productId}
-                    className="flex gap-3 rounded-xl border border-[#E6DDD0] bg-[#FFFDF9] p-3"
-                  >
-                    <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-lg border border-[#E6DDD0] bg-[#FAF4EC]">
+                  <div key={item.productId} className="flex gap-3.5 py-4 first:pt-1">
+                    <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-lg border border-[#EAEAEA] bg-[#FAF4EC]">
                       {item.imageUrl ? (
                         <Image
                           src={item.imageUrl}
                           alt={item.name}
                           fill
-                          sizes="80px"
+                          sizes="64px"
                           className="object-contain p-1"
                         />
                       ) : (
                         <div className="flex h-full w-full items-center justify-center text-[#9BA3AE]">
-                          <Package className="h-6 w-6" />
+                          <Package className="h-5 w-5" />
                         </div>
                       )}
                     </div>
@@ -304,28 +306,26 @@ export function CartDrawer({
                     <div className="flex min-w-0 flex-1 flex-col justify-between">
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
-                          <p className="truncate font-serif text-sm font-bold text-[#064725]">
+                          <p className="line-clamp-2 text-[13.5px] font-semibold leading-snug text-[#101624]">
                             {item.name}
                           </p>
-                          <p className="text-[11px] text-[#505B6B]">
-                            {item.sku} ·{" "}
-                            {item.defaultPrice > 0
-                              ? formatBDT(item.defaultPrice)
-                              : copy.priceOnRequest}
+                          <p className="mt-0.5 text-[11.5px] text-[#64748B]">
+                            {item.sku}
+                            {item.size ? ` · ${item.size}` : ""}
                           </p>
                         </div>
                         <button
                           type="button"
                           onClick={() => removeCartItem(item.productId)}
                           aria-label={`Remove ${item.name}`}
-                          className="cursor-pointer rounded p-1 text-[#64748B] transition hover:bg-red-50 hover:text-red-600"
+                          className="cursor-pointer rounded p-1 text-[#94A3B8] transition hover:bg-red-50 hover:text-red-600"
                         >
-                          <Trash2 className="h-3.5 w-3.5" />
+                          <X className="h-3.5 w-3.5" />
                         </button>
                       </div>
 
-                      <div className="mt-2 flex items-center justify-between gap-2">
-                        <div className="flex h-8 items-center rounded-full border border-[#D8D0C3] bg-white px-1">
+                      <div className="mt-2.5 flex items-center justify-between gap-2">
+                        <div className="inline-flex h-8 items-center rounded-md border border-[#E2E8F0] bg-white">
                           <button
                             type="button"
                             disabled={item.quantity <= minQty}
@@ -336,11 +336,11 @@ export function CartDrawer({
                               )
                             }
                             aria-label="Decrease"
-                            className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-full text-[#064725] hover:bg-[#FFF8EF] disabled:opacity-35"
+                            className="inline-flex h-full w-7 cursor-pointer items-center justify-center text-[#505B6B] transition hover:bg-[#F8FAFC] hover:text-[#101624] disabled:opacity-35"
                           >
                             <Minus className="h-3 w-3" />
                           </button>
-                          <span className="w-12 text-center text-xs font-bold tabular-nums text-[#101624]">
+                          <span className="min-w-10 border-x border-[#E2E8F0] px-2 text-center text-xs font-semibold tabular-nums text-[#101624]">
                             {item.quantity}
                           </span>
                           <button
@@ -353,13 +353,13 @@ export function CartDrawer({
                               )
                             }
                             aria-label="Increase"
-                            className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-full text-[#064725] hover:bg-[#FFF8EF] disabled:opacity-35"
+                            className="inline-flex h-full w-7 cursor-pointer items-center justify-center text-[#505B6B] transition hover:bg-[#F8FAFC] hover:text-[#101624] disabled:opacity-35"
                           >
                             <Plus className="h-3 w-3" />
                           </button>
                         </div>
 
-                        <span className="text-xs font-bold tabular-nums text-[#064725]">
+                        <span className="text-[13.5px] font-bold tabular-nums text-[#101624]">
                           {item.defaultPrice > 0
                             ? formatBDT(item.defaultPrice * item.quantity)
                             : `${item.quantity} ${copy.pcs}`}
@@ -370,7 +370,7 @@ export function CartDrawer({
                 );
               })}
 
-              <div className="pt-1 text-right">
+              <div className="pt-3 text-right">
                 <button
                   type="button"
                   onClick={clearStorefrontCart}
@@ -457,21 +457,23 @@ export function CartDrawer({
 
         {/* Footer */}
         {items.length > 0 && step !== "success" && (
-          <div className="border-t border-[#EFE8DC] bg-[#FFF8EF] px-5 py-4">
-            <div className="mb-3 space-y-1 text-xs">
+          <div className="border-t border-[#EFEFEF] bg-white px-6 py-5">
+            <div className="mb-4 space-y-2 text-xs">
               <div className="flex justify-between text-[#505B6B]">
-                <span>{copy.totalQty}</span>
+                <span>
+                  {copy.subtotal} ({totalProducts} {copy.itemsWord} · {totalPieces} {copy.pcs})
+                </span>
                 <span className="font-semibold tabular-nums text-[#101624]">
-                  {totalPieces} {copy.pcs}
+                  {totalDisplay}
                 </span>
               </div>
-              <div className="flex justify-between text-sm font-bold text-[#064725]">
-                <span>{copy.estimatedTotal}</span>
-                <span className="tabular-nums">
-                  {pricedTotal > 0 && !hasAnyUnpriced
-                    ? formatBDT(pricedTotal)
-                    : copy.priceOnRequest}
-                </span>
+              <div className="flex justify-between text-[#505B6B]">
+                <span>{copy.delivery}</span>
+                <span className="font-medium text-[#064725]">{copy.deliveryNote}</span>
+              </div>
+              <div className="flex justify-between border-t border-[#F1F1F1] pt-2 text-[15px] font-bold text-[#101624]">
+                <span>{copy.total}</span>
+                <span className="tabular-nums">{totalDisplay}</span>
               </div>
             </div>
 
@@ -479,25 +481,30 @@ export function CartDrawer({
               <button
                 type="button"
                 onClick={() => setStep("checkout")}
-                className="flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-[10px] bg-[#064725] px-4 text-sm font-semibold text-white transition hover:bg-[#04361c]"
+                className="flex h-11 w-full cursor-pointer items-center justify-center rounded-lg bg-[#064725] px-4 text-sm font-semibold text-white transition hover:bg-[#04361c]"
               >
-                <span>{copy.proceedCheckout}</span>
-                <ArrowRight className="h-4 w-4" />
+                {copy.proceedCheckout}
               </button>
             ) : (
               <button
                 type="submit"
                 form="cart-checkout-form"
                 disabled={submitting}
-                className="flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-[10px] bg-[#064725] px-4 text-sm font-semibold text-white transition hover:bg-[#04361c] disabled:opacity-60"
+                className="flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-lg bg-[#064725] px-4 text-sm font-semibold text-white transition hover:bg-[#04361c] disabled:opacity-60"
               >
                 {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
                 <span>{submitting ? copy.submitting : copy.placeOrder}</span>
               </button>
             )}
+
+            <p className="mt-3 flex items-center justify-center gap-1.5 text-[11px] text-[#64748B]">
+              <Lock className="h-3 w-3" aria-hidden="true" />
+              <span>{copy.secureNote}</span>
+            </p>
           </div>
         )}
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
