@@ -29,6 +29,7 @@ const bulkInquirySchema = z
       )
       .optional(),
     items: z.array(itemSchema).min(1).optional(),
+    paymentMethod: z.enum(["COD", "CARD_MFS"]).default("COD"),
     customerName: z.string().trim().min(1, "Customer name is required").max(150),
     phoneNumber: z.string().trim().min(6, "Valid phone number is required").max(40),
     deliveryAddress: z.string().trim().min(3, "Delivery address is required").max(500),
@@ -79,7 +80,7 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const { customerName, phoneNumber, deliveryAddress, notes } = parsed.data;
+  const { customerName, phoneNumber, deliveryAddress, notes, paymentMethod } = parsed.data;
   const requestedItems =
     parsed.data.items && parsed.data.items.length > 0
       ? parsed.data.items
@@ -161,6 +162,7 @@ export async function POST(req: NextRequest) {
     totals.items.length > 1
       ? `[Cart Checkout — ${totals.items.length} products]`
       : "[Bulk Inquiry — Storefront]",
+    `Payment: ${paymentMethod === "COD" ? "Cash on Delivery" : "Card / bKash / Nagad"}`,
   ];
   if (hasUnpriced) {
     noteParts.push("Pricing: On request");

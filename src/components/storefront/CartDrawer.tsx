@@ -7,7 +7,6 @@ import Link from "next/link";
 import {
   ArrowLeft,
   CheckCircle2,
-  Loader2,
   Lock,
   Minus,
   Package,
@@ -477,25 +476,13 @@ export function CartDrawer({
               </div>
             </div>
 
-            {step === "cart" ? (
-              <button
-                type="button"
-                onClick={() => setStep("checkout")}
-                className="flex h-11 w-full cursor-pointer items-center justify-center rounded-lg bg-[#064725] px-4 text-sm font-semibold text-white transition hover:bg-[#04361c]"
-              >
-                {copy.proceedCheckout}
-              </button>
-            ) : (
-              <button
-                type="submit"
-                form="cart-checkout-form"
-                disabled={submitting}
-                className="flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-lg bg-[#064725] px-4 text-sm font-semibold text-white transition hover:bg-[#04361c] disabled:opacity-60"
-              >
-                {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
-                <span>{submitting ? copy.submitting : copy.placeOrder}</span>
-              </button>
-            )}
+            <Link
+              href="/checkout"
+              onClick={handleClose}
+              className="flex h-11 w-full cursor-pointer items-center justify-center rounded-lg bg-[#064725] px-4 text-sm font-semibold text-white transition hover:bg-[#04361c]"
+            >
+              {copy.proceedCheckout}
+            </Link>
 
             <p className="mt-3 flex items-center justify-center gap-1.5 text-[11px] text-[#64748B]">
               <Lock className="h-3 w-3" aria-hidden="true" />
