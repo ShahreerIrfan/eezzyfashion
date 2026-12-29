@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -14,6 +14,7 @@ import {
   ShoppingBag,
 } from "lucide-react";
 import { addItemToCart } from "./useStorefrontCart";
+import { triggerFlyToCart } from "./fly-to-cart";
 import { formatBDT } from "@/lib/calculations";
 import {
   SAREE_SECTION_COPY,
@@ -110,6 +111,7 @@ export function SareeDetailClient({
   const [draftValue, setDraftValue] = useState<string | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
   const [justAdded, setJustAdded] = useState(false);
+  const imageFrameRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     document.documentElement.lang = lang;
@@ -182,7 +184,10 @@ export function SareeDetailClient({
           {/* Left: Product Image */}
           <div className="flex lg:col-span-5">
             <div className="flex aspect-[4/3.2] w-full flex-col overflow-hidden rounded-[20px] border border-[#E6DDD0] bg-white p-3.5 shadow-[0_6px_24px_rgba(20,30,22,0.05)] lg:aspect-auto lg:h-full lg:max-h-[540px]">
-              <div className="relative h-full min-h-[280px] w-full flex-1 overflow-hidden rounded-[14px] bg-[#FAF4EC]">
+              <div
+                ref={imageFrameRef}
+                className="relative h-full min-h-[280px] w-full flex-1 overflow-hidden rounded-[14px] bg-[#FAF4EC]"
+              >
                 {product.imageUrl ? (
                   <Image
                     src={product.imageUrl}
@@ -369,6 +374,7 @@ export function SareeDetailClient({
                       const safeQty = clampQuantity(quantity);
                       if (safeQty !== quantity) setQuantity(safeQty);
                       addItemToCart(product, safeQty);
+                      triggerFlyToCart(imageFrameRef.current, product.imageUrl);
                       setJustAdded(true);
                       setTimeout(() => setJustAdded(false), 1600);
                     }}

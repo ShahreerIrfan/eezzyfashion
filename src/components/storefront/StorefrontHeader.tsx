@@ -189,6 +189,7 @@ export function StorefrontHeader({
 
           {/* Cart Drawer Trigger */}
           <button
+            id="storefront-cart-trigger"
             type="button"
             onClick={() => setCartOpen(true)}
             aria-label={`Open bulk cart (${totalProducts} items)`}

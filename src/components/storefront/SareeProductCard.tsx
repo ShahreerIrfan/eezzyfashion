@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, Check, Eye, Minus, Package, Plus, ShoppingBag } from "lucide-react";
@@ -11,6 +11,7 @@ import {
   StorefrontSareeProduct,
 } from "@/lib/storefront";
 import { addItemToCart } from "./useStorefrontCart";
+import { triggerFlyToCart } from "./fly-to-cart";
 
 interface SareeProductCardProps {
   product: StorefrontSareeProduct;
@@ -32,6 +33,7 @@ export function SareeProductCard({
   const hasPrice = product.defaultPrice > 0;
   const [draftValue, setDraftValue] = useState<string | null>(null);
   const [justAdded, setJustAdded] = useState(false);
+  const imageFrameRef = useRef<HTMLDivElement>(null);
 
   const isBelowMin = quantity < minQty;
   const isAboveStock = maxQty !== undefined && quantity > maxQty;
@@ -78,7 +80,10 @@ export function SareeProductCard({
     <article className="flex h-full flex-col justify-between rounded-[16px] border border-[#E6DDD0] bg-white p-4 shadow-[0_4px_16px_rgba(20,30,22,0.04)] transition-shadow duration-150 hover:shadow-[0_8px_24px_rgba(6,71,37,0.08)]">
       <div>
         {/* Product Image Frame */}
-        <div className="relative aspect-[4/3] w-full overflow-hidden rounded-[12px] bg-[#FAF4EC]">
+        <div
+          ref={imageFrameRef}
+          className="relative aspect-[4/3] w-full overflow-hidden rounded-[12px] bg-[#FAF4EC]"
+        >
           {product.imageUrl ? (
             <Image
               src={product.imageUrl}
@@ -206,6 +211,7 @@ export function SareeProductCard({
                 onQuantityChange(product.id, safeQty);
               }
               addItemToCart(product, safeQty);
+              triggerFlyToCart(imageFrameRef.current, product.imageUrl);
               setJustAdded(true);
               setTimeout(() => setJustAdded(false), 1600);
             }}
