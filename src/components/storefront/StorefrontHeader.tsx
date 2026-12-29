@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { LayoutDashboard, LogIn, Menu, ShoppingBag, UserPlus, X } from "lucide-react";
 import {
   STOREFRONT_ROUTES,
@@ -29,9 +30,10 @@ export function StorefrontHeader({
 }: StorefrontHeaderProps) {
   const dashboardHref =
     currentUser?.role === "CUSTOMER" ? "/customer/dashboard" : "/dashboard";
+  const pathname = usePathname();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [cartOpen, setCartOpen] = useState(false);
-  const [activeHref, setActiveHref] = useState<string>(STOREFRONT_ROUTES.home);
+  const [activeHash, setActiveHash] = useState<string>(STOREFRONT_ROUTES.home);
   const { totalProducts } = useStorefrontCart();
 
   useEffect(() => {
@@ -56,10 +58,12 @@ export function StorefrontHeader({
   ) {
     setMobileMenuOpen(false);
     if (href === "/") {
-      e.preventDefault();
-      setActiveHref(href);
-      window.history.pushState(null, "", "/");
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      if (pathname === "/") {
+        e.preventDefault();
+        setActiveHash("/");
+        window.history.pushState(null, "", "/");
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
       return;
     }
     const hashIndex = href.indexOf("#");
@@ -68,8 +72,10 @@ export function StorefrontHeader({
       const el = document.getElementById(targetId);
       if (el) {
         e.preventDefault();
-        setActiveHref(href);
-        window.history.pushState(null, "", href);
+        setActiveHash(href);
+        if (pathname === "/") {
+          window.history.pushState(null, "", href);
+        }
         el.scrollIntoView({ behavior: "smooth", block: "start" });
       }
     }
@@ -100,7 +106,7 @@ export function StorefrontHeader({
           className="hidden items-center gap-[clamp(24px,2.4vw,44px)] lg:flex"
         >
           {navItems.map((item) => {
-            const isActive = activeHref === item.href;
+            const isActive = pathname === "/" && activeHash === item.href;
             return (
               <Link
                 key={item.href}
@@ -229,7 +235,7 @@ export function StorefrontHeader({
         >
           <nav aria-label="Mobile storefront navigation" className="flex flex-col gap-1">
             {navItems.map((item) => {
-              const isActive = activeHref === item.href;
+              const isActive = pathname === "/" && activeHash === item.href;
               return (
                 <Link
                   key={item.href}
