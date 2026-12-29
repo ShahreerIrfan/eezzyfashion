@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { LayoutDashboard, LogIn, Menu, UserPlus, X } from "lucide-react";
+import { LayoutDashboard, LogIn, Menu, ShoppingBag, UserPlus, X } from "lucide-react";
 import {
   STOREFRONT_ROUTES,
   StorefrontCopy,
@@ -11,6 +11,8 @@ import {
   StorefrontLang,
 } from "./storefront-content";
 import { SocialLinks } from "./SocialLinks";
+import { useStorefrontCart } from "./useStorefrontCart";
+import { CartDrawer } from "./CartDrawer";
 
 interface StorefrontHeaderProps {
   lang: StorefrontLang;
@@ -28,7 +30,9 @@ export function StorefrontHeader({
   const dashboardHref =
     currentUser?.role === "CUSTOMER" ? "/customer/dashboard" : "/dashboard";
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [cartOpen, setCartOpen] = useState(false);
   const [activeHref, setActiveHref] = useState<string>(STOREFRONT_ROUTES.home);
+  const { totalProducts } = useStorefrontCart();
 
   useEffect(() => {
     if (!mobileMenuOpen) return;
@@ -183,6 +187,21 @@ export function StorefrontHeader({
             {copy.contactUs}
           </Link>
 
+          {/* Cart Drawer Trigger */}
+          <button
+            type="button"
+            onClick={() => setCartOpen(true)}
+            aria-label={`Open bulk cart (${totalProducts} items)`}
+            className="relative inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-[7px] border border-[#073c22]/30 bg-white/80 text-[#073c22] transition hover:border-[#034b27] hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#034b27] sm:h-10 sm:w-10"
+          >
+            <ShoppingBag className="h-4.5 w-4.5" aria-hidden="true" />
+            {totalProducts > 0 && (
+              <span className="absolute -right-1.5 -top-1.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[#034b27] px-1 text-[10px] font-bold tabular-nums text-white shadow-xs">
+                {totalProducts}
+              </span>
+            )}
+          </button>
+
           {/* Mobile Hamburger */}
           <button
             type="button"
@@ -272,6 +291,13 @@ export function StorefrontHeader({
           </nav>
         </div>
       )}
+
+      <CartDrawer
+        open={cartOpen}
+        onClose={() => setCartOpen(false)}
+        lang={lang}
+        currentUser={currentUser}
+      />
     </header>
   );
 }

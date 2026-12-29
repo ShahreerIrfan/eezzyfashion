@@ -50,6 +50,8 @@ export interface SareeSectionCopy {
   priceOnRequest: string;
   bulkQuantityLabel: string;
   moreDetails: string;
+  addToCart: string;
+  addedToCart: string;
   pcsUnit: string;
   minQtyError: string;
   stockLimitError: string;
@@ -110,6 +112,8 @@ export const SAREE_SECTION_COPY: Record<StorefrontLang, SareeSectionCopy> = {
     priceOnRequest: "Price on request",
     bulkQuantityLabel: "Bulk quantity (pcs)",
     moreDetails: "More Details",
+    addToCart: "Add to Cart",
+    addedToCart: "Added",
     pcsUnit: "pcs",
     minQtyError: `Minimum bulk order is ${STOREFRONT_BULK_CONFIG.minQuantity} pcs.`,
     stockLimitError: "Exceeds available stock",
@@ -168,6 +172,8 @@ export const SAREE_SECTION_COPY: Record<StorefrontLang, SareeSectionCopy> = {
     priceOnRequest: "দাম আলোচনা সাপেক্ষ",
     bulkQuantityLabel: "বাল্ক পরিমাণ (পিস)",
     moreDetails: "বিস্তারিত",
+    addToCart: "কার্টে যোগ করুন",
+    addedToCart: "যোগ হয়েছে",
     pcsUnit: "পিস",
     minQtyError: `সর্বনিম্ন বাল্ক অর্ডার ${STOREFRONT_BULK_CONFIG.minQuantity} পিস।`,
     stockLimitError: "উপলব্ধ স্টকের চেয়ে বেশি",

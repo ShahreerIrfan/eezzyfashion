@@ -6,11 +6,14 @@ import Link from "next/link";
 import {
   ArrowLeft,
   ArrowRight,
+  Check,
   CheckCircle2,
   Minus,
   Package,
   Plus,
+  ShoppingBag,
 } from "lucide-react";
+import { addItemToCart } from "./useStorefrontCart";
 import { formatBDT } from "@/lib/calculations";
 import {
   SAREE_SECTION_COPY,
@@ -106,6 +109,7 @@ export function SareeDetailClient({
   const [quantity, setQuantity] = useState<number>(STOREFRONT_BULK_CONFIG.defaultQuantity);
   const [draftValue, setDraftValue] = useState<string | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
+  const [justAdded, setJustAdded] = useState(false);
 
   useEffect(() => {
     document.documentElement.lang = lang;
@@ -358,18 +362,44 @@ export function SareeDetailClient({
                   </div>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={() => {
-                    const safeQty = clampQuantity(quantity);
-                    if (safeQty !== quantity) setQuantity(safeQty);
-                    setModalOpen(true);
-                  }}
-                  className="group mt-4 flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-[10px] bg-[#064725] px-6 text-sm font-semibold text-white transition hover:bg-[#04361c]"
-                >
-                  <span>{sectionCopy.requestBulkQuote}</span>
-                  <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
-                </button>
+                <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const safeQty = clampQuantity(quantity);
+                      if (safeQty !== quantity) setQuantity(safeQty);
+                      addItemToCart(product, safeQty);
+                      setJustAdded(true);
+                      setTimeout(() => setJustAdded(false), 1600);
+                    }}
+                    className="flex h-12 cursor-pointer items-center justify-center gap-2 rounded-[10px] bg-[#064725] px-5 text-sm font-semibold text-white transition hover:bg-[#04361c]"
+                  >
+                    {justAdded ? (
+                      <>
+                        <Check className="h-4 w-4" />
+                        <span>{sectionCopy.addedToCart}</span>
+                      </>
+                    ) : (
+                      <>
+                        <ShoppingBag className="h-4 w-4" />
+                        <span>{sectionCopy.addToCart}</span>
+                      </>
+                    )}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const safeQty = clampQuantity(quantity);
+                      if (safeQty !== quantity) setQuantity(safeQty);
+                      setModalOpen(true);
+                    }}
+                    className="group flex h-12 cursor-pointer items-center justify-center gap-2 rounded-[10px] border border-[#064725]/60 bg-white px-5 text-sm font-semibold text-[#064725] transition hover:bg-[#FFF8EF]"
+                  >
+                    <span>{sectionCopy.requestBulkQuote}</span>
+                    <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+                  </button>
+                </div>
 
                 <p className="mt-3 flex items-center gap-1.5 text-xs text-[#505B6B]">
                   <CheckCircle2 className="h-3.5 w-3.5 text-[#064725]" />

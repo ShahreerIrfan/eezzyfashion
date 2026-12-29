@@ -3,13 +3,14 @@
 import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, Eye, Minus, Package, Plus } from "lucide-react";
+import { ArrowRight, Check, Eye, Minus, Package, Plus, ShoppingBag } from "lucide-react";
 import { formatBDT } from "@/lib/calculations";
 import {
   STOREFRONT_BULK_CONFIG,
   SareeSectionCopy,
   StorefrontSareeProduct,
 } from "@/lib/storefront";
+import { addItemToCart } from "./useStorefrontCart";
 
 interface SareeProductCardProps {
   product: StorefrontSareeProduct;
@@ -30,6 +31,7 @@ export function SareeProductCard({
   const maxQty = product.stockQuantity > 0 ? product.stockQuantity : undefined;
   const hasPrice = product.defaultPrice > 0;
   const [draftValue, setDraftValue] = useState<string | null>(null);
+  const [justAdded, setJustAdded] = useState(false);
 
   const isBelowMin = quantity < minQty;
   const isAboveStock = maxQty !== undefined && quantity > maxQty;
@@ -194,24 +196,50 @@ export function SareeProductCard({
           })}
         </div>
 
-        {/* Request Bulk Quote CTA */}
-        <button
-          type="button"
-          onClick={() => {
-            const safeQty = clampQuantity(quantity);
-            if (safeQty !== quantity) {
-              onQuantityChange(product.id, safeQty);
-            }
-            onRequestQuote(product);
-          }}
-          className="group mt-3 flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-[10px] bg-[#064725] px-4 text-[13.5px] font-semibold text-white transition hover:bg-[#04361c] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#064725] focus-visible:ring-offset-2"
-        >
-          <span>{copy.requestBulkQuote}</span>
-          <ArrowRight
-            className="h-4 w-4 transition-transform duration-150 group-hover:translate-x-0.5"
-            aria-hidden="true"
-          />
-        </button>
+        {/* Add to Cart + Quick Quote */}
+        <div className="mt-3 flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              const safeQty = clampQuantity(quantity);
+              if (safeQty !== quantity) {
+                onQuantityChange(product.id, safeQty);
+              }
+              addItemToCart(product, safeQty);
+              setJustAdded(true);
+              setTimeout(() => setJustAdded(false), 1600);
+            }}
+            className="flex h-11 flex-1 cursor-pointer items-center justify-center gap-2 rounded-[10px] bg-[#064725] px-3 text-[13px] font-semibold text-white transition hover:bg-[#04361c] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#064725] focus-visible:ring-offset-2"
+          >
+            {justAdded ? (
+              <>
+                <Check className="h-4 w-4" aria-hidden="true" />
+                <span>{copy.addedToCart}</span>
+              </>
+            ) : (
+              <>
+                <ShoppingBag className="h-4 w-4" aria-hidden="true" />
+                <span>{copy.addToCart}</span>
+              </>
+            )}
+          </button>
+
+          <button
+            type="button"
+            title={copy.requestBulkQuote}
+            aria-label={`${copy.requestBulkQuote} for ${product.name}`}
+            onClick={() => {
+              const safeQty = clampQuantity(quantity);
+              if (safeQty !== quantity) {
+                onQuantityChange(product.id, safeQty);
+              }
+              onRequestQuote(product);
+            }}
+            className="inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-[10px] border border-[#064725]/45 bg-white text-[#064725] transition hover:border-[#064725] hover:bg-[#FFF8EF] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#064725]/40"
+          >
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </button>
+        </div>
       </div>
     </article>
   );

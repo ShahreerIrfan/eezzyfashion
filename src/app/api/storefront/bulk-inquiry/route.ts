@@ -6,7 +6,7 @@ import { prisma } from "@/lib/prisma";
 import { calculateOrderTotals } from "@/lib/calculations";
 import { STOREFRONT_BULK_CONFIG } from "@/lib/storefront";
 
-const bulkInquirySchema = z.object({
+const itemSchema = z.object({
   productId: z.string().min(1, "Product is required"),
   quantity: z
     .number()
@@ -15,11 +15,31 @@ const bulkInquirySchema = z.object({
       STOREFRONT_BULK_CONFIG.minQuantity,
       `Minimum bulk order quantity is ${STOREFRONT_BULK_CONFIG.minQuantity} pcs`
     ),
-  customerName: z.string().trim().min(1, "Customer name is required").max(150),
-  phoneNumber: z.string().trim().min(6, "Valid phone number is required").max(40),
-  deliveryAddress: z.string().trim().min(3, "Delivery address is required").max(500),
-  notes: z.string().trim().max(1000).nullable().optional(),
 });
+
+const bulkInquirySchema = z
+  .object({
+    productId: z.string().min(1).optional(),
+    quantity: z
+      .number()
+      .int("Quantity must be a whole number")
+      .min(
+        STOREFRONT_BULK_CONFIG.minQuantity,
+        `Minimum bulk order quantity is ${STOREFRONT_BULK_CONFIG.minQuantity} pcs`
+      )
+      .optional(),
+    items: z.array(itemSchema).min(1).optional(),
+    customerName: z.string().trim().min(1, "Customer name is required").max(150),
+    phoneNumber: z.string().trim().min(6, "Valid phone number is required").max(40),
+    deliveryAddress: z.string().trim().min(3, "Delivery address is required").max(500),
+    notes: z.string().trim().max(1000).nullable().optional(),
+  })
+  .refine(
+    (data) =>
+      (Array.isArray(data.items) && data.items.length > 0) ||
+      (Boolean(data.productId) && data.quantity !== undefined),
+    { message: "At least one product and quantity is required" }
+  );
 
 // Lightweight IP rate limiter for public bulk inquiries
 const rateLimitMap = new Map<string, { count: number; resetAt: number }>();
@@ -59,12 +79,16 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const { productId, quantity, customerName, phoneNumber, deliveryAddress, notes } =
-    parsed.data;
+  const { customerName, phoneNumber, deliveryAddress, notes } = parsed.data;
+  const requestedItems =
+    parsed.data.items && parsed.data.items.length > 0
+      ? parsed.data.items
+      : [{ productId: parsed.data.productId!, quantity: parsed.data.quantity! }];
 
-  const product = await prisma.product.findFirst({
+  const productIds = requestedItems.map((i) => i.productId);
+  const products = await prisma.product.findMany({
     where: {
-      id: productId,
+      id: { in: productIds },
       deletedAt: null,
       isActive: true,
     },
@@ -77,20 +101,25 @@ export async function POST(req: NextRequest) {
     },
   });
 
-  if (!product) {
+  if (products.length !== new Set(productIds).size) {
     return NextResponse.json(
-      { error: "Selected saree is no longer available." },
+      { error: "One or more selected sarees are no longer available." },
       { status: 404 }
     );
   }
 
-  if (product.stockQuantity > 0 && quantity > product.stockQuantity) {
-    return NextResponse.json(
-      {
-        error: `Only ${product.stockQuantity} pcs are currently available in stock.`,
-      },
-      { status: 400 }
-    );
+  const productMap = new Map(products.map((p) => [p.id, p]));
+
+  for (const item of requestedItems) {
+    const prod = productMap.get(item.productId)!;
+    if (prod.stockQuantity > 0 && item.quantity > prod.stockQuantity) {
+      return NextResponse.json(
+        {
+          error: `Only ${prod.stockQuantity} pcs of ${prod.name} are currently available in stock.`,
+        },
+        { status: 400 }
+      );
+    }
   }
 
   // Route bulk saree inquiries to the Sharee Orders sheet (fallback to Wholesale Orders or first active sheet)
@@ -117,11 +146,23 @@ export async function POST(req: NextRequest) {
   }
 
   const session = await auth();
-  const unitPrice = Number(product.defaultPrice);
-  const totals = calculateOrderTotals([{ productId: product.id, quantity, unitPrice }], 0, 0);
+  const totals = calculateOrderTotals(
+    requestedItems.map((item) => ({
+      productId: item.productId,
+      quantity: item.quantity,
+      unitPrice: Number(productMap.get(item.productId)!.defaultPrice),
+    })),
+    0,
+    0
+  );
 
-  const noteParts = ["[Bulk Inquiry — Storefront]"];
-  if (unitPrice <= 0) {
+  const hasUnpriced = totals.items.some((i) => i.unitPrice <= 0);
+  const noteParts = [
+    totals.items.length > 1
+      ? `[Cart Checkout — ${totals.items.length} products]`
+      : "[Bulk Inquiry — Storefront]",
+  ];
+  if (hasUnpriced) {
     noteParts.push("Pricing: On request");
   }
   if (notes) {
@@ -153,16 +194,17 @@ export async function POST(req: NextRequest) {
         grandTotal: totals.grandTotal,
         createdById: session?.user?.id ?? null,
         items: {
-          create: [
-            {
-              productId: product.id,
-              productName: product.name,
-              productSku: product.sku,
-              quantity,
-              unitPrice,
-              subtotal: totals.subtotal,
-            },
-          ],
+          create: totals.items.map((item) => {
+            const prod = productMap.get(item.productId)!;
+            return {
+              productId: prod.id,
+              productName: prod.name,
+              productSku: prod.sku,
+              quantity: item.quantity,
+              unitPrice: item.unitPrice,
+              subtotal: item.subtotal,
+            };
+          }),
         },
       },
       select: {
@@ -174,6 +216,7 @@ export async function POST(req: NextRequest) {
 
     await tx.activityLog.create({
       data: {
+        userId: session?.user?.id ?? null,
         sheetId: targetSheet.id,
         action: "BULK_INQUIRY_CREATED",
         entityType: "Order",
@@ -181,8 +224,8 @@ export async function POST(req: NextRequest) {
         details: {
           orderNumber: created.orderNumber,
           source: "storefront",
-          productSku: product.sku,
-          quantity,
+          itemCount: totals.items.length,
+          totalQuantity: totals.totalQuantity,
         },
       },
     });
@@ -195,7 +238,7 @@ export async function POST(req: NextRequest) {
       order: {
         id: order.id,
         orderNumber: order.orderNumber,
-        quantity,
+        quantity: totals.totalQuantity,
         estimatedTotal: Number(order.grandTotal),
       },
     },
