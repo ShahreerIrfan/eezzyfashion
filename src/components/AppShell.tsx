@@ -18,6 +18,8 @@ import {
   X,
   ChevronDown,
   ShieldCheck,
+  Store,
+  ExternalLink,
 } from "lucide-react";
 import { cn } from "@/components/ui";
 
@@ -294,6 +296,18 @@ export function AppShell({
 
           <div className="flex items-center gap-2.5">
             {headerRight}
+            <Link
+              href="/"
+              target="_blank"
+              rel="noopener noreferrer"
+              title="Open Storefront"
+              aria-label="Open storefront in a new tab"
+              className="inline-flex h-10 items-center gap-2 rounded-xl border border-line bg-surface px-3 text-xs font-semibold text-ink shadow-[0_1px_2px_rgba(15,46,36,0.04)] transition hover:border-brand/45 hover:bg-surface-tint hover:text-brand focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-brand/20"
+            >
+              <Store className="h-4 w-4 text-brand" aria-hidden="true" />
+              <span className="hidden sm:inline">Storefront</span>
+              <ExternalLink className="h-3.5 w-3.5 text-ink-subtle" aria-hidden="true" />
+            </Link>
             <div className="relative">
               <button
                 type="button"
